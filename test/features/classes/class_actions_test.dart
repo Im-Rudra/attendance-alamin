@@ -141,6 +141,8 @@ class EngineScheduleRepository extends FakeScheduleRepository {
         batch: bs.batch,
         subjectName: bs.subjectName,
         cancelled: true,
+        cancelReason: c.reason,
+        cancelReasonText: c.reasonText,
         occurrence: Occurrence(
           occ: occ,
           batchId: c.batchId,
@@ -308,11 +310,16 @@ void main() {
       );
       await openHost(tester);
 
-      await tester.tap(find.text('এই দিনের ক্লাস বাতিল'));
+      // "Class didn't happen" opens its reasons; one tap on a reason cancels.
+      expect(find.text('শিক্ষার্থীরা বাতিল করেছে'), findsNothing);
+      await tester.tap(find.text('ক্লাস হয়নি'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('শিক্ষার্থীরা বাতিল করেছে'));
       await tester.pumpAndSettle();
 
       expect(f.store.exceptions, hasLength(1));
       expect(f.store.exceptions.single.kind, ExceptionKind.cancel);
+      expect(f.store.exceptions.single.reason, CancelReason.students);
       expect(find.text('ক্লাস বাতিল হয়েছে'), findsOneWidget);
       expect(find.text('অভিভাবকদের জানান'), findsOneWidget);
 
@@ -335,11 +342,120 @@ void main() {
       await openHost(tester);
 
       expect(find.text('হাজিরা নিন'), findsNothing);
-      expect(find.text('এই দিনের ক্লাস বাতিল'), findsNothing);
+      expect(find.text('ক্লাস হয়নি'), findsNothing);
       await tester.tap(find.text('বাতিল তুলে নিন'));
       await tester.pumpAndSettle();
       expect(f.store.exceptions, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('"other reason" asks for the words inline and stores them', (WidgetTester tester) async {
+      final SeededFakes f = seedFakes();
+      await pumpApp(
+        tester,
+        _Host((BuildContext c) => showClassActionsSheet(c, occ: satOcc)),
+        overrides: engineOverrides(f),
+      );
+      await openHost(tester);
+      await tester.tap(find.text('ক্লাস হয়নি'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('অন্য কারণ…'));
+      await tester.pumpAndSettle();
+      final Finder save = find.byKey(const ValueKey<String>('cancel-reason-other-save'));
+      expect(tester.widget<BhorButton>(save).onPressed, isNull, reason: 'nothing typed yet');
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('cancel-reason-other-field')),
+          matching: find.byType(EditableText),
+        ),
+        'পরীক্ষা',
+      );
+      await tester.pump();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      final ScheduleException e = f.store.exceptions.single;
+      expect(e.reason, CancelReason.other);
+      expect(e.reasonText, 'পরীক্ষা');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('cancelling a class with a saved roll call removes the attendance', (WidgetTester tester) async {
+      final SeededFakes f = seedFakes(withAttendance: false);
+      final String occ = physOcc('2026-11-21');
+      await f.attendance.saveRollCall(
+        occurrence: Occurrence(
+          occ: occ,
+          batchId: kBatPhysA,
+          date: kToday,
+          startMin: kPhysStart,
+          endMin: kPhysEnd,
+          kind: OccurrenceKind.regular,
+          slotId: kSlotPhysSat,
+        ),
+        statuses: const <String, AttendanceStatus>{kStuRahim: AttendanceStatus.present},
+      );
+      await pumpApp(
+        tester,
+        _Host((BuildContext c) => showClassActionsSheet(c, occ: occ)),
+        overrides: engineOverrides(f),
+      );
+      await openHost(tester);
+      await tester.tap(find.text('ক্লাস হয়নি'));
+      await tester.pumpAndSettle();
+      expect(find.text('এই ক্লাসের সেভ করা হাজিরা মুছে যাবে।'), findsOneWidget);
+      await tester.tap(find.text('আমি বাতিল করেছি'));
+      await tester.pumpAndSettle();
+      expect(f.attendance.sessions, isEmpty);
+      expect(f.store.exceptions.single.reason, CancelReason.teacher);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a cancelled class shows why it did not happen', (WidgetTester tester) async {
+      final SeededFakes f = seedFakes();
+      final ScheduleException plain = cancelOf(kSlotPhysSat, kBatPhysA, kToday);
+      f.store.exceptions.add(ScheduleException(
+        id: plain.id,
+        batchId: plain.batchId,
+        kind: ExceptionKind.cancel,
+        slotId: plain.slotId,
+        originalDate: plain.originalDate,
+        reason: CancelReason.students,
+      ));
+      await pumpApp(tester, ClassActionsSheet(occ: satOcc), overrides: engineOverrides(f));
+      await tester.pumpAndSettle();
+      expect(find.text('বাতিল — শিক্ষার্থীদের কারণে'), findsOneWidget);
+      expect(find.text('বাতিল তুলে নিন'), findsOneWidget);
+    });
+
+    testWidgets('an extra class can be labelled a make-up class and back', (WidgetTester tester) async {
+      final SeededFakes f = seedFakes();
+      f.store.exceptions.add(extraOf('x-fri', kBatPhysA, const LocalDate(2026, 11, 20), 1080, 1140));
+      await pumpApp(
+        tester,
+        _Host((BuildContext c) => showClassActionsSheet(c, occ: 'x.x-fri')),
+        overrides: engineOverrides(f),
+      );
+      await openHost(tester);
+      expect(find.text('ক্লাস হয়নি'), findsNothing, reason: 'an extra class is removed, not cancelled');
+      await tester.tap(find.text('মেকআপ ক্লাস হিসেবে রাখুন'));
+      await tester.pumpAndSettle();
+      expect(f.store.exceptions.single.extraType, ExtraType.makeup);
+      expect(find.text('মেকআপ'), findsOneWidget);
+      await tester.tap(find.text('অতিরিক্ত ক্লাস হিসেবে রাখুন'));
+      await tester.pumpAndSettle();
+      expect(f.store.exceptions.single.extraType, ExtraType.extra);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    test('cancel reasons read naturally', () {
+      final AppLocalizations en = lookupAppLocalizations(const Locale('en'));
+      expect(cancelledLabel(en, CancelReason.students, null), 'Cancelled — by students');
+      expect(cancelledLabel(en, CancelReason.teacher, null), 'Cancelled — by me');
+      expect(cancelledLabel(en, CancelReason.other, '  Exam '), 'Cancelled — Exam');
+      expect(cancelledLabel(en, CancelReason.other, null), 'Cancelled — other reason');
+      expect(cancelledLabel(en, CancelReason.holiday, 'Eid'), 'Cancelled — holiday: Eid');
+      expect(cancelledLabel(en, null, null), 'Cancelled');
+      expect(cancelWhy(en, null, null), isNull);
     });
 
     test('the guardians message names the class, time and the next class', () {
@@ -744,6 +860,33 @@ void main() {
         expect(plain.contains(RegExp('[→↻✓＋]')), isFalse, reason: plain);
       }
       await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('week blocks name why a class was cancelled and a make-up class', (WidgetTester tester) async {
+      final SeededFakes f = seedFakes();
+      f.store.exceptions
+        ..add(ScheduleException(
+          id: Ids.exceptionForOcc(OccId.regular(kSlotPhysMon, const LocalDate(2026, 11, 23))),
+          batchId: kBatPhysA,
+          kind: ExceptionKind.cancel,
+          slotId: kSlotPhysMon,
+          originalDate: const LocalDate(2026, 11, 23),
+          reason: CancelReason.students,
+        ))
+        ..add(const ScheduleException(
+          id: 'x-mk',
+          batchId: kBatChemB,
+          kind: ExceptionKind.extra,
+          newDate: LocalDate(2026, 11, 26),
+          newStartMin: 1020,
+          newEndMin: 1080,
+          extraType: ExtraType.makeup,
+        ));
+      await pumpApp(tester, const WeekGrid(weekStart: kToday),
+          lang: Lang.en, viewport: TestViewport.desktop, overrides: engineOverrides(f));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('by students'), findsOneWidget);
+      expect(find.textContaining('Make-up'), findsOneWidget);
     });
 
     testWidgets('one click on a block opens the class popover with the date and the batch (G10, T4)',

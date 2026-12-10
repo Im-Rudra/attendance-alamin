@@ -1,5 +1,7 @@
-// Per-date actions of one class (UX 2g): "à¦¶à§à¦§à§ {date}" with change time,
-// cancel (undo snackbar + guardians' notice), roll call and restore.
+// Per-date actions of one class (UX 2g): "Only {date}" with change time,
+// "Class didn't happen" (v1.1 item 2: cancelled by students / by me / other
+// reason, with the undo snackbar + guardians' notice), roll call (or "class
+// held" for an admission batch), the make-up label and restore.
 
 import 'dart:async';
 
@@ -17,13 +19,17 @@ import 'package:attendance_alamin/app/services/share_service.dart';
 import 'package:attendance_alamin/app/widgets/state_pill.dart' show ClassState;
 import 'package:attendance_alamin/core/errors/error_codes.dart';
 import 'package:attendance_alamin/core/settings/setting_keys.dart';
+import 'package:attendance_alamin/data/repositories/attendance_repository.dart';
+import 'package:attendance_alamin/data/repositories/people_providers.dart';
 import 'package:attendance_alamin/data/repositories/schedule_repository.dart';
 import 'package:attendance_alamin/data/repositories/settings_providers.dart';
 import 'package:attendance_alamin/data/repositories/structure_providers.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/schedule/schedule_models.dart';
 import 'package:attendance_alamin/features/batches/widgets/batch_format.dart';
+import 'package:attendance_alamin/features/classes/controllers/cancel_reason.dart';
 import 'package:attendance_alamin/features/classes/controllers/class_controller.dart';
+import 'package:attendance_alamin/features/classes/widgets/cancel_reason_menu.dart';
 import 'package:attendance_alamin/features/classes/widgets/reschedule_sheet.dart';
 import 'package:attendance_alamin/features/classes/widgets/sheet_frame.dart';
 import 'package:attendance_alamin/l10n/generated/app_localizations.dart';
@@ -122,7 +128,42 @@ class _ClassActionsSheetState extends ConsumerState<ClassActionsSheet> {
   String? _error;
   SlotCheckResult? _restoreClash;
 
-  Future<void> _cancel(OccurrenceInfo info) async {
+  /// "Class didn't happen" is open: its reasons show under it.
+  bool _reasonsOpen = false;
+
+  /// "Other reason…" is open: its text field shows under it.
+  bool _otherOpen = false;
+  final TextEditingController _otherText = TextEditingController();
+
+  @override
+  void dispose() {
+    _otherText.dispose();
+    super.dispose();
+  }
+
+  Future<void> _setExtraType(ExtraType type) async {
+    final AppLocalizations l10n = context.l10n;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(scheduleRepositoryProvider).setExtraType(widget.occ, type);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = errorText(l10n, e);
+      });
+      return;
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  /// Cancels the class with [choice] (null for an extra class, which is
+  /// removed). A cancelled class records no attendance, so a saved roll call
+  /// (or an admission class marked held) of it is removed first.
+  Future<void> _cancel(OccurrenceInfo info, [CancelChoice? choice]) async {
     final AppLocalizations l10n = context.l10n;
     final fmt = context.fmt;
     final ScheduleRepository repo = ref.read(scheduleRepositoryProvider);
@@ -151,7 +192,13 @@ class _ClassActionsSheetState extends ConsumerState<ClassActionsSheet> {
       );
     }
     try {
-      await repo.cancel(widget.occ);
+      if (!isExtra) {
+        final AttendanceRepository attendance = ref.read(attendanceRepositoryProvider);
+        if (await attendance.getSession(widget.occ) != null) {
+          await attendance.deleteSession(widget.occ);
+        }
+      }
+      await repo.cancel(widget.occ, reason: choice?.reason, reasonText: choice?.text);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -162,6 +209,12 @@ class _ClassActionsSheetState extends ConsumerState<ClassActionsSheet> {
     }
     if (!mounted) return;
     Navigator.of(context).pop(CancelDone(occ: widget.occ, removedExtra: isExtra, guardianMessage: message));
+  }
+
+  Future<void> _cancelOther(OccurrenceInfo info) async {
+    final String words = _otherText.text.trim();
+    if (words.isEmpty || _busy) return;
+    await _cancel(info, CancelChoice(CancelReason.other, words));
   }
 
   Future<void> _restore() async {
@@ -240,6 +293,10 @@ class _ClassActionsSheetState extends ConsumerState<ClassActionsSheet> {
     } else if (extra) {
       state = ClassState.extra;
     }
+    final bool admission = info.batch.isAdmission;
+    final bool makeup = extra && o.isMakeup;
+    final bool hasSession = (plan?.classes ?? const <DayClass>[])
+        .any((DayClass c) => c.occ == widget.occ && c.taken);
 
     final List<Widget> actions = <Widget>[
       if (!cancelled)
@@ -248,26 +305,101 @@ class _ClassActionsSheetState extends ConsumerState<ClassActionsSheet> {
           label: l10n.clsActionReschedule,
           onTap: _busy ? null : () => Navigator.of(context).pop(const RescheduleRequested()),
         ),
-      if (!cancelled)
+      if (!cancelled && extra)
         _ActionTile(
-          icon: extra ? BhorIcons.delete : BhorIcons.holiday,
-          label: extra ? l10n.clsActionRemoveExtra : l10n.clsActionCancel,
+          key: const ValueKey<String>('class-action-extra-type'),
+          icon: makeup ? BhorIcons.add : BhorIcons.refresh,
+          label: makeup ? l10n.clsActionMakeExtra : l10n.clsActionMakeMakeup,
+          onTap: _busy ? null : () => _setExtraType(makeup ? ExtraType.extra : ExtraType.makeup),
+        ),
+      if (!cancelled && extra)
+        _ActionTile(
+          icon: BhorIcons.delete,
+          label: l10n.clsActionRemoveExtra,
           destructive: true,
           onTap: _busy ? null : () => _cancel(info),
         ),
+      if (!cancelled && !extra) ...<Widget>[
+        _ActionTile(
+          key: const ValueKey<String>('class-action-didnt-happen'),
+          icon: BhorIcons.holiday,
+          label: l10n.clsDidntHappen,
+          destructive: true,
+          trailing: _reasonsOpen ? BhorIcons.chevronUp : BhorIcons.chevronDown,
+          expanded: _reasonsOpen,
+          onTap: _busy
+              ? null
+              : () => setState(() {
+                    _reasonsOpen = !_reasonsOpen;
+                    _otherOpen = false;
+                  }),
+        ),
+        if (_reasonsOpen)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: BhorSpace.s24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (hasSession)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(BhorSpace.s8, 0, BhorSpace.s8, BhorSpace.s4),
+                    child: Text(
+                      admission ? l10n.clsCancelRemovesHeld : l10n.clsCancelRemovesAttendance,
+                      style: b.type.meta,
+                    ),
+                  ),
+                _ActionTile(
+                  key: const ValueKey<String>('cancel-reason-students'),
+                  icon: BhorIcons.students,
+                  label: l10n.clsReasonStudents,
+                  compact: true,
+                  onTap: _busy ? null : () => _cancel(info, const CancelChoice(CancelReason.students)),
+                ),
+                _ActionTile(
+                  key: const ValueKey<String>('cancel-reason-teacher'),
+                  icon: BhorIcons.user,
+                  label: l10n.clsReasonTeacher,
+                  compact: true,
+                  onTap: _busy ? null : () => _cancel(info, const CancelChoice(CancelReason.teacher)),
+                ),
+                _ActionTile(
+                  key: const ValueKey<String>('cancel-reason-other'),
+                  icon: BhorIcons.edit,
+                  label: l10n.clsReasonOther,
+                  compact: true,
+                  onTap: _busy ? null : () => setState(() => _otherOpen = !_otherOpen),
+                ),
+                if (_otherOpen) ...<Widget>[
+                  OtherReasonField(controller: _otherText, onSubmit: () => _cancelOther(info)),
+                  const SizedBox(height: BhorSpace.s8),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _otherText,
+                    builder: (BuildContext bc, TextEditingValue v, Widget? _) => BhorButton(
+                      key: const ValueKey<String>('cancel-reason-other-save'),
+                      label: l10n.clsReasonOtherSave,
+                      expand: true,
+                      onPressed: (_busy || v.text.trim().isEmpty) ? null : () => _cancelOther(info),
+                    ),
+                  ),
+                  const SizedBox(height: BhorSpace.s8),
+                ],
+              ],
+            ),
+          ),
+      ],
       // Product 3.6: no roll call for a future date (QA-15); the tile stays
       // visible, disabled, with the reason.
       if (!cancelled && future)
         _ActionTile(
-          icon: BhorIcons.rollCall,
-          label: l10n.clsActionRollCall,
+          icon: admission ? BhorIcons.check : BhorIcons.rollCall,
+          label: admission ? l10n.clsActionMarkHeld : l10n.clsActionRollCall,
           reason: errorTextForCode(l10n, ErrorCodes.rollCallFutureDate),
           onTap: null,
         ),
       if (!cancelled && !future)
         _ActionTile(
-          icon: BhorIcons.rollCall,
-          label: l10n.clsActionRollCall,
+          icon: admission ? BhorIcons.check : BhorIcons.rollCall,
+          label: admission ? l10n.clsActionMarkHeld : l10n.clsActionRollCall,
           onTap: _busy ? null : () => Navigator.of(context).pop(const RollCallRequested()),
         ),
       if (cancelled)
@@ -296,7 +428,20 @@ class _ClassActionsSheetState extends ConsumerState<ClassActionsSheet> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(fmt.timeRange(o.startMin, o.endMin), style: b.type.heading),
-              if (state != null) _classStateTag(context, state),
+              if (admission) BhorTag(label: l10n.clsTagAdmission, tone: BhorTone.accent),
+              if (cancelled)
+                BhorTag(
+                  key: const ValueKey<String>('class-cancelled-tag'),
+                  label: cancelledLabel(l10n, info.cancelReason, info.cancelReasonText),
+                  tone: BhorTone.danger,
+                  icon: BhorIcons.absent,
+                )
+              else if (makeup)
+                BhorTag(label: l10n.clsTagMakeup, tone: BhorTone.neutral, icon: BhorIcons.add)
+              else if (state != null)
+                _classStateTag(context, state),
+              if (admission && !cancelled && hasSession)
+                BhorTag(label: l10n.clsTagHeld, tone: BhorTone.ok, icon: BhorIcons.check),
               if (moved && o.originalStartMin != null)
                 Text(l10n.clsMovedFrom(fmt.time(o.originalStartMin!)), style: b.type.meta),
             ],
@@ -333,17 +478,30 @@ class _ClassActionsSheetState extends ConsumerState<ClassActionsSheet> {
 
 class _ActionTile extends StatelessWidget {
   const _ActionTile({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
     this.destructive = false,
     this.reason,
+    this.trailing,
+    this.expanded,
+    this.compact = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool destructive;
+
+  /// A small glyph at the end (the chevron of a tile that opens choices).
+  final IconData? trailing;
+
+  /// Open / closed state of a tile that shows more choices under it.
+  final bool? expanded;
+
+  /// A sub-choice: a shorter row.
+  final bool compact;
 
   /// Why the action is unavailable (shown under the label when disabled).
   final String? reason;
@@ -353,14 +511,14 @@ class _ActionTile extends StatelessWidget {
     final BhorThemeData b = context.bhor;
     final BhorColors c = b.colors;
     final Color color = onTap == null ? c.text3 : (destructive ? c.danger : c.text);
-    return BhorPressable(
+    final Widget tile = BhorPressable(
       onTap: onTap,
       semanticLabel: reason == null ? label : '$label. $reason',
       excludeChildSemantics: true,
       radius: BhorRadius.control,
       scaleOnPress: false,
       builder: (BuildContext context, BhorStates s) => Container(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: BoxConstraints(minHeight: compact ? 44 : 56),
         padding: const EdgeInsets.all(BhorSpace.s8),
         decoration: BoxDecoration(
           color: s.hovered ? c.surface2 : null,
@@ -380,10 +538,16 @@ class _ActionTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (trailing != null) ...<Widget>[
+              const SizedBox(width: BhorSpace.s8),
+              Icon(trailing, size: 18, color: color),
+            ],
           ],
         ),
       ),
     );
+    if (expanded == null) return tile;
+    return Semantics(expanded: expanded, child: tile);
   }
 }
 

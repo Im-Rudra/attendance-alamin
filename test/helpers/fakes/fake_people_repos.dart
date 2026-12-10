@@ -639,6 +639,9 @@ class FakeAttendanceRepository with _FakeBase implements AttendanceRepository {
   /// Occurrence ids whose cancel was removed by `removeCancel`.
   final List<String> uncancelled = [];
 
+  /// The extra / make-up label each ad-hoc roll call was saved with.
+  final Map<String, ExtraType> adHocTypes = {};
+
   void _save(AttendanceSession s, Map<String, AttendanceStatus> statuses) {
     sessions
       ..removeWhere((x) => x.id == s.id)
@@ -713,6 +716,7 @@ class FakeAttendanceRepository with _FakeBase implements AttendanceRepository {
     _write();
     final exceptionId = Ids.v4();
     final occ = OccId.extra(exceptionId);
+    adHocTypes[occ] = extraType;
     _save(
       AttendanceSession(
         id: Ids.sessionForOcc(occ),

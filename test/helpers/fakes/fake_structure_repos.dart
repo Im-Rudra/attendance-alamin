@@ -524,13 +524,20 @@ class FakeScheduleRepository implements ScheduleRepository {
         case RegularOccRef(:final slotId, :final originalDate):
           for (final s in bs.slots) {
             if (s.id != slotId) continue;
-            final cancelled = bs.exceptions.any((e) =>
-                e.id == Ids.exceptionForOcc(occ) &&
-                e.kind == ExceptionKind.cancel);
+            ScheduleException? cancel;
+            for (final e in bs.exceptions) {
+              if (e.id == Ids.exceptionForOcc(occ) &&
+                  e.kind == ExceptionKind.cancel) {
+                cancel = e;
+              }
+            }
             return OccurrenceInfo(
               batch: bs.batch,
               subjectName: bs.subjectName,
-              cancelled: cancelled,
+              cancelled: cancel != null,
+              cancelReason: cancel?.reason,
+              cancelReasonText: cancel?.reasonText,
+              holidayId: cancel?.holidayId,
               occurrence: Occurrence(
                 occ: occ,
                 batchId: bs.batch.id,
@@ -556,6 +563,8 @@ class FakeScheduleRepository implements ScheduleRepository {
                 endMin: e.newEndMin!,
                 kind: OccurrenceKind.extra,
                 exceptionId: e.id,
+                extraType:
+                    e.extraType == ExtraType.makeup ? ExtraType.makeup : null,
               ),
             );
           }

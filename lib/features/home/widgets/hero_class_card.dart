@@ -128,7 +128,7 @@ class HeroClassCard extends ConsumerWidget {
           actions.add(CoachMarkAnchor(
             child: _HeroPill(
               expand: expandPill,
-              label: l10n.todayTakeAttendance,
+              label: focus.batch.isAdmission ? l10n.rollHeldMark : l10n.todayTakeAttendance,
               onPressed: () => openRollCall(context, focus.occ),
             ),
           ));
@@ -153,7 +153,7 @@ class HeroClassCard extends ConsumerWidget {
           actions.add(CoachMarkAnchor(
             child: _HeroPill(
               expand: expandPill,
-              label: l10n.todayTakeAttendance,
+              label: focus.batch.isAdmission ? l10n.rollHeldMark : l10n.todayTakeAttendance,
               onPressed: () => openRollCall(context, focus.occ),
             ),
           ));
