@@ -159,6 +159,9 @@ void main() {
     final Finder restore = find.byKey(const Key('backup-auto-restore-$_older'));
     await tester.ensureVisible(restore);
     await tester.tap(restore);
+    // Lets the controller's 3 s guard on the schedules read run out if the
+    // fake stream were silent (as in backup_flow_test).
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
 
     expect(find.byType(BackupReviewScreen), findsOneWidget);
