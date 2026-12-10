@@ -69,7 +69,8 @@ class _EnrollInPickerState extends State<EnrollInPicker> {
     final EnrollKindChoice kind = _kind();
     final List<Batch> ofKind = <Batch>[
       for (final Batch b in widget.batches)
-        if (b.isTuition == (kind == EnrollKindChoice.tuition)) b,
+        // Admission batches take no students (v1.1 item 12).
+        if (!b.isAdmission && b.isTuition == (kind == EnrollKindChoice.tuition)) b,
     ];
     final String? chosen = ofKind.any((Batch b) => b.id == widget.value) ? widget.value : null;
     return Column(

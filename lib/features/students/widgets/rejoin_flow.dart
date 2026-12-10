@@ -166,7 +166,7 @@ class _RejoinPanelState extends ConsumerState<RejoinPanel> {
     }
     final List<Batch> joinable = <Batch>[
       for (final Batch bt in allBatches)
-        if (!bt.archived && (!manyPlaces || bt.placeId == placeId)) bt,
+        if (!bt.archived && !bt.isAdmission && (!manyPlaces || bt.placeId == placeId)) bt,
     ]..sort((Batch x, Batch y) => x.sortOrder.compareTo(y.sortOrder));
     final String? newBatchId =
         _different && joinable.any((Batch bt) => bt.id == _newBatchId) ? _newBatchId : null;

@@ -140,7 +140,7 @@ class _EnrollSheetState extends ConsumerState<EnrollSheet> {
     ]..sort((Batch x, Batch y) => x.sortOrder.compareTo(y.sortOrder));
     final bool inEveryBatch = live.isNotEmpty && openAll.isEmpty;
     final bool hasTuitions = openAll.any((Batch b) => b.isTuition);
-    final bool hasBatches = openAll.any((Batch b) => !b.isTuition);
+    final bool hasBatches = openAll.any((Batch b) => b.kind == BatchKind.batch);
     // Only tuitions left: show them without making the teacher switch.
     final BatchKind kind = hasTuitions && !hasBatches ? BatchKind.tuition : _kind;
     final List<Batch> ofKind = <Batch>[
