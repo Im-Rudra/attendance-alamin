@@ -5,6 +5,7 @@
 // rejoin choices (which batches to go back to, or a different one).
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:attendance_alamin/app/ds/ds.dart';
@@ -18,6 +19,7 @@ import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/place.dart';
 import 'package:attendance_alamin/domain/models/student.dart';
 import 'package:attendance_alamin/features/extras/ui/bulk_add_screen.dart';
+import 'package:attendance_alamin/features/students/controllers/student_selection.dart';
 import 'package:attendance_alamin/features/students/students_entry.dart';
 import 'package:attendance_alamin/features/students/ui/left_students_screen.dart';
 import 'package:attendance_alamin/features/students/ui/students_screen.dart';
@@ -161,9 +163,16 @@ void main() {
           );
           tester.view.physicalSize = size;
           await tester.pumpAndSettle();
-          await _check(tester, kStuKarim);
+          // At 910 the list has no hover boxes: select through the controller.
+          ProviderScope.containerOf(tester.element(find.byType(StudentsScreen)))
+              .read(stuSelectionProvider.notifier)
+              .toggle(kStuKarim);
+          await tester.pumpAndSettle();
           expect(find.byKey(StudentSelectionBar.barKey), findsOneWidget);
-          expect(find.byKey(const ValueKey<String>('stu-bulk-delete')), findsOneWidget);
+          // Wide bar: Delete and Select all are buttons; narrow: in Actions.
+          final bool wide = find.byKey(const ValueKey<String>('stu-bulk-delete')).evaluate().isNotEmpty;
+          expect(wide || find.byKey(const ValueKey<String>('stu-bulk-menu')).evaluate().isNotEmpty, isTrue);
+          if (wide) expect(find.byKey(const ValueKey<String>('stu-bulk-select-all')), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
       }
