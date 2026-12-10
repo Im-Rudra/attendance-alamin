@@ -287,6 +287,139 @@ class RollNotice extends StatelessWidget {
   }
 }
 
+/// Extra class or make-up class (v1.1 item 2): the choice card of a roll call
+/// on a day / time with no scheduled class ([unscheduled]: the class is
+/// created on the first save) or of a saved extra class (relabels it). Only
+/// a label; it is not tied to a missed class.
+class RollKindCard extends StatelessWidget {
+  const RollKindCard({super.key, required this.value, required this.onChanged, required this.unscheduled});
+
+  final ExtraType value;
+
+  /// Null shows the choice read-only (while saving).
+  final ValueChanged<ExtraType>? onChanged;
+  final bool unscheduled;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final BhorThemeData b = context.bhor;
+    return DecoratedBox(
+      key: const ValueKey<String>('roll-kind-card'),
+      decoration: BoxDecoration(
+        color: b.colors.accentTint,
+        borderRadius: BorderRadius.circular(BhorRadius.card),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(BhorSpace.s12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(BhorIcons.info, color: b.colors.accent, size: 18),
+                ),
+                const SizedBox(width: BhorSpace.s8),
+                Expanded(
+                  child: Text(
+                    unscheduled ? l10n.rollKindTitleNew : l10n.rollKindTitle,
+                    style: b.type.body.copyWith(color: b.colors.text),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: BhorSpace.s8),
+            BhorSegmented<ExtraType>(
+              key: const ValueKey<String>('roll-kind'),
+              compact: true,
+              value: value,
+              onChanged: onChanged,
+              segments: <BhorSegment<ExtraType>>[
+                BhorSegment<ExtraType>(ExtraType.extra, l10n.rollKindExtra, icon: BhorIcons.add),
+                BhorSegment<ExtraType>(ExtraType.makeup, l10n.rollKindMakeup, icon: BhorIcons.refresh),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A cancelled class (v1.1 item 2): "Cancelled — by students", that a
+/// cancelled class keeps no attendance, and "Undo cancellation".
+class RollCancelledCard extends StatelessWidget {
+  const RollCancelledCard({super.key, required this.label, this.onUndo, this.note});
+
+  /// `cancelledLabel(...)`: "Cancelled — by students".
+  final String label;
+
+  /// The second line; defaults to "A cancelled class keeps no attendance."
+  final String? note;
+
+  /// Null hides the button (archived batch).
+  final VoidCallback? onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final BhorThemeData b = context.bhor;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: DecoratedBox(
+        key: const ValueKey<String>('roll-cancelled-card'),
+        decoration: BoxDecoration(
+          color: b.colors.dangerBg,
+          borderRadius: BorderRadius.circular(BhorRadius.card),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(BhorSpace.s12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(BhorIcons.holiday, color: b.colors.danger, size: 22),
+                  const SizedBox(width: BhorSpace.s8),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(label, style: b.type.bodyStrong.copyWith(color: b.colors.danger)),
+                        const SizedBox(height: BhorSpace.s4),
+                        Text(note ?? l10n.rollCancelledNoAttendance, style: b.type.body.copyWith(color: b.colors.text)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (onUndo != null) ...<Widget>[
+                const SizedBox(height: BhorSpace.s12),
+                BhorButton(
+                  key: const ValueKey<String>('roll-undo-cancel'),
+                  label: l10n.clsActionRestoreCancelled,
+                  icon: BhorIcons.undo,
+                  variant: BhorButtonVariant.secondary,
+                  size: BhorButtonSize.sm,
+                  onPressed: onUndo,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The class-note field of the note popover: multi-line, focused on open.
 class RollNoteField extends StatelessWidget {
   const RollNoteField({super.key, required this.controller});
