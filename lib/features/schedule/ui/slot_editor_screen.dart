@@ -201,9 +201,13 @@ class _SlotEditorScreenState extends ConsumerState<SlotEditorScreen> {
     return ListenableBuilder(
       listenable: c,
       builder: (BuildContext context, _) {
-        final SlotBlocker blocker = archived
+        SlotBlocker blocker = archived
             ? SlotBlocker.noChange
             : c.blocker(requireChange: true);
+        // An admission batch may have no weekly days ("No fixed days").
+        if (found.batch.isAdmission && blocker == SlotBlocker.noDays) {
+          blocker = c.changed ? SlotBlocker.none : SlotBlocker.noChange;
+        }
         final bool canSave = blocker == SlotBlocker.none && !_saving && !archived;
         final String? reason = switch (blocker) {
           _ when archived => l10n.schedArchivedReadOnly,

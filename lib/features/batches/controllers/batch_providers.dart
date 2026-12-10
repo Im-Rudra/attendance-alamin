@@ -167,29 +167,38 @@ class BatchCardData {
 }
 
 /// A subject header with its batches, or ([tuitions]) the "Private tuitions"
-/// group after the subjects.
+/// group after the subjects, or ([admission]) the "Admission batches" group
+/// last.
 class SubjectGroup {
   const SubjectGroup({
     required this.subjectId,
     required this.name,
     required this.batches,
     this.tuitions = false,
+    this.admission = false,
   });
 
-  /// The subject, or [kTuitionGroupId] for the private tuitions.
+  /// The subject, [kTuitionGroupId] for the private tuitions or
+  /// [kAdmissionGroupId] for the admission batches.
   final String subjectId;
 
-  /// The subject's name; empty for the tuitions group (the UI names it).
+  /// The subject's name; empty for the tuitions and admission groups (the UI
+  /// names them).
   final String name;
   final List<BatchCardData> batches;
   final bool tuitions;
+  final bool admission;
 }
 
 /// Group id of the "Private tuitions" group (never a subject id).
 const String kTuitionGroupId = '_tuitions';
 
+/// Group id of the "Admission batches" group (never a subject id).
+const String kAdmissionGroupId = '_admission';
+
 /// Live batches grouped by subject (subjects without a live batch are
-/// dropped), then the private tuitions (any subject) as one last group;
+/// dropped), then the private tuitions (any subject) as one group, then the
+/// admission batches (any subject) as the last group;
 /// batches keep their sort order. Only the batches of the place filter when
 /// one is picked (2+ places).
 final batchGroupsProvider = Provider<AsyncValue<List<SubjectGroup>>>((ref) {
@@ -219,7 +228,7 @@ final batchGroupsProvider = Provider<AsyncValue<List<SubjectGroup>>>((ref) {
       for (final subject in subjects) {
         final cards = <BatchCardData>[
           for (final b in batches)
-            if (!b.isTuition && b.subjectId == subject.id)
+            if (b.kind == BatchKind.batch && b.subjectId == subject.id)
               BatchCardData(
                 batch: b,
                 subjectName: subject.name,
@@ -245,6 +254,20 @@ final batchGroupsProvider = Provider<AsyncValue<List<SubjectGroup>>>((ref) {
       ];
       if (tuitions.isNotEmpty) {
         groups.add(SubjectGroup(subjectId: kTuitionGroupId, name: '', batches: tuitions, tuitions: true));
+      }
+      // Admission batches: no students, so no count to show.
+      final admission = <BatchCardData>[
+        for (final b in batches)
+          if (b.isAdmission)
+            BatchCardData(
+              batch: b,
+              subjectName: subjectName[b.subjectId] ?? '',
+              slots: activeSlots(schedules[b.id]?.slots ?? const <Slot>[], today),
+              studentCount: 0,
+            ),
+      ];
+      if (admission.isNotEmpty) {
+        groups.add(SubjectGroup(subjectId: kAdmissionGroupId, name: '', batches: admission, admission: true));
       }
       return groups;
     },

@@ -16,6 +16,7 @@ import 'package:attendance_alamin/app/shell/pane_split.dart';
 import 'package:attendance_alamin/app/shell/templates/templates.dart';
 import 'package:attendance_alamin/app/shell/window_class.dart';
 import 'package:attendance_alamin/data/repositories/place_providers.dart';
+import 'package:attendance_alamin/domain/models/batch.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/features/batches/batches_entry.dart';
 import 'package:attendance_alamin/features/batches/controllers/batch_providers.dart';
@@ -26,17 +27,20 @@ import 'package:attendance_alamin/features/batches/widgets/batch_format.dart';
 import 'package:attendance_alamin/features/batches/widgets/batch_overview.dart';
 import 'package:attendance_alamin/features/settings/settings_entry.dart';
 
-class BatchesScreen extends StatelessWidget {
+class BatchesScreen extends ConsumerWidget {
   const BatchesScreen({super.key, this.selectedId});
 
   /// Batch shown in the detail pane on wide windows.
   final String? selectedId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final Widget list = _BatchesList(selectedId: selectedId);
     if (!WindowClass.of(context).isWide) return list;
     final String? id = selectedId;
+    // An admission batch has no dues or attendance: no context rail.
+    final Batch? selected = id == null ? null : ref.watch(batchByIdProvider(id)).value;
+    final bool admission = selected?.isAdmission ?? false;
     // Master-detail template: the rail (dues by level + attendance trend) is a
     // 4th column only >= 1600; below that the detail folds it into its
     // overview (review B1).
@@ -57,7 +61,7 @@ class BatchesScreen extends StatelessWidget {
           master: PaneScope(child: list),
           detail: detail,
           emptyDetail: const PaneScope(child: BatchesOverview()),
-          rail: id == null ? null : BatchContextPane(batchId: id),
+          rail: id == null || admission ? null : BatchContextPane(batchId: id),
         );
       },
     );
@@ -82,7 +86,7 @@ class _BatchesListState extends ConsumerState<_BatchesList> {
     openPath(context, Routes.batch(r));
   }
 
-  /// "New…": a batch or a private tuition.
+  /// "New…": a batch, a private tuition or an admission batch.
   void _newMenu(BuildContext anchor) {
     final l10n = context.l10n;
     showBhorMenu(
@@ -100,6 +104,12 @@ class _BatchesListState extends ConsumerState<_BatchesList> {
           icon: BhorIcons.students,
           label: l10n.batchNewTuition,
           onTap: () => _new(BatchKind.tuition),
+        ),
+        BhorMenuItem(
+          key: const ValueKey<String>('menu-new-admission'),
+          icon: BhorIcons.calendar,
+          label: l10n.batchAdmNew,
+          onTap: () => _new(BatchKind.admission),
         ),
       ],
     );
@@ -170,6 +180,12 @@ class _BatchesListState extends ConsumerState<_BatchesList> {
                     variant: BhorButtonVariant.secondary,
                     onPressed: () => _new(BatchKind.tuition),
                   ),
+                  BhorButton(
+                    key: const ValueKey<String>('batches-new-admission'),
+                    label: l10n.batchAdmNew,
+                    variant: BhorButtonVariant.secondary,
+                    onPressed: () => _new(BatchKind.admission),
+                  ),
                 ],
               ),
             ),
@@ -187,7 +203,9 @@ class _BatchesListState extends ConsumerState<_BatchesList> {
               children: <Widget>[
                 for (final SubjectGroup grp in loaded) ...<Widget>[
                   _GroupHeader(
-                    name: grp.tuitions ? l10n.batchGroupTuitions : grp.name,
+                    name: grp.tuitions
+                        ? l10n.batchGroupTuitions
+                        : (grp.admission ? l10n.batchAdmGroup : grp.name),
                     count: grp.batches.length,
                     collapsed: _collapsed.contains(grp.subjectId),
                     onToggle: () => setState(() {

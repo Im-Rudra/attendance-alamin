@@ -10,6 +10,7 @@ import 'package:attendance_alamin/app/l10n/l10n_x.dart';
 import 'package:attendance_alamin/app/providers/core_providers.dart';
 import 'package:attendance_alamin/app/providers/schedule_providers.dart';
 import 'package:attendance_alamin/core/time/local_date.dart';
+import 'package:attendance_alamin/features/admission/widgets/admission_format.dart';
 import 'package:attendance_alamin/features/batches/controllers/batch_providers.dart';
 import 'package:attendance_alamin/features/batches/widgets/batch_format.dart';
 
@@ -49,6 +50,7 @@ class BatchCard extends ConsumerWidget {
     final LocalDate today = ref.watch(todayProvider);
     final int? pct = todayPercent(ref.watch(dayPlanProvider(today)).value, data.batch.id);
     final String schedule = scheduleSummary(fmt, data.slots);
+    final bool admission = data.batch.isAdmission;
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -81,7 +83,9 @@ class BatchCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: BhorSpace.s4),
                   Text(
-                    schedule.isEmpty ? l10n.batchNoSlots : schedule,
+                    schedule.isEmpty
+                        ? (admission ? l10n.batchAdmNoFixedDays : l10n.batchNoSlots)
+                        : schedule,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: th.type.body.copyWith(color: th.colors.text2),
@@ -91,7 +95,14 @@ class BatchCard extends ConsumerWidget {
                     spacing: BhorSpace.s12,
                     runSpacing: BhorSpace.s4,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
+                    // An admission batch has no students, fees or dues: its
+                    // tag and how it is paid.
+                    children: admission
+                        ? <Widget>[
+                            const AdmissionTag(),
+                            AdmissionPayText(batch: data.batch),
+                          ]
+                        : <Widget>[
                       if (data.batch.isTuition) const PrivateTag(),
                       BillingPill(type: data.batch.billingType),
                       NoFeeTag(batchId: data.batch.id, month: today.yearMonth),

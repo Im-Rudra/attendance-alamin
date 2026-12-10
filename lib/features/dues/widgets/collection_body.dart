@@ -15,6 +15,7 @@ import 'package:attendance_alamin/core/time/year_month.dart';
 import 'package:attendance_alamin/data/repositories/place_providers.dart';
 import 'package:attendance_alamin/features/dues/controllers/collection_model.dart';
 import 'package:attendance_alamin/features/dues/controllers/dues_state.dart';
+import 'package:attendance_alamin/features/dues/widgets/admission_earnings_card.dart';
 import 'package:attendance_alamin/features/dues/widgets/collection_blocks.dart';
 import 'package:attendance_alamin/features/dues/widgets/fees_segments.dart';
 import 'package:attendance_alamin/features/dues/widgets/places_breakdown.dart';
@@ -65,7 +66,15 @@ class CollectionBody extends ConsumerWidget {
               data: (CollectionSummary summary) => LayoutBuilder(
                 builder: (BuildContext context, BoxConstraints c) {
                   final Widget billing = BillingBlock(summary: summary, onSeeDues: seeDues);
-                  final Widget cash = CashBlock(summary: summary);
+                  // Admission classes: the teacher's own pay, beside cash in.
+                  final Widget cash = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      CashBlock(summary: summary),
+                      AdmissionEarningsCard(month: month, topGap: BhorSpace.s12),
+                    ],
+                  );
                   final Widget log = ReceiptLog(summary: summary);
                   if (c.maxWidth >= twoColumnsFrom) {
                     return Padding(
