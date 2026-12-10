@@ -1,6 +1,6 @@
 // The CSV export sheet (F23): pick what to export for a month and save it or
-// share it. Three files - students, payments, attendance - each with its own
-// save and share button. The files carry a UTF-8 BOM so Excel shows Bangla.
+// share it. Students and payments are CSV files with a save and a share button;
+// attendance opens the attendance report (Excel or CSV). The files carry a UTF-8 BOM so Excel shows Bangla.
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +15,7 @@ import 'package:attendance_alamin/data/repositories/place_providers.dart';
 import 'package:attendance_alamin/domain/models/place.dart';
 import 'package:attendance_alamin/data/repositories/structure_providers.dart';
 import 'package:attendance_alamin/features/extras/controllers/csv_export.dart';
+import 'package:attendance_alamin/features/extras/widgets/attendance_report_sheet.dart';
 import 'package:attendance_alamin/features/settings/settings_entry.dart';
 
 /// Opens the sheet for [month].
@@ -102,12 +103,6 @@ class _CsvExportSheetState extends ConsumerState<CsvExportSheet> {
         title: l10n.extraCsvPayments,
         hint: l10n.extraCsvPaymentsHint,
       ),
-      (
-        kind: CsvKind.attendance,
-        icon: BhorIcons.checkCircle,
-        title: l10n.extraCsvAttendance,
-        hint: l10n.extraCsvAttendanceHint,
-      ),
     ];
     return SingleChildScrollView(
       child: Column(
@@ -153,8 +148,53 @@ class _CsvExportSheetState extends ConsumerState<CsvExportSheet> {
               onShare: () => _run(r.kind, share: true),
             ),
           ],
+          // Attendance is the report (month x batch x place; Excel or CSV).
+          _ReportEntry(
+            title: l10n.extraAttRepTitle,
+            hint: l10n.extraAttRepHint,
+            onOpen: () => openAttendanceReportSheet(context, month: _month),
+          ),
           const SizedBox(height: BhorSpace.s8),
           Text(l10n.extraCsvPrivacy, style: b.type.meta),
+        ],
+      ),
+    );
+  }
+}
+
+/// The attendance row: opens the attendance report panel for the month.
+class _ReportEntry extends StatelessWidget {
+  const _ReportEntry({required this.title, required this.hint, required this.onOpen});
+
+  final String title;
+  final String hint;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final BhorThemeData b = context.bhor;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: BhorSpace.s4),
+      child: Row(
+        children: <Widget>[
+          Icon(BhorIcons.checkCircle, color: b.colors.accent),
+          const SizedBox(width: BhorSpace.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title, style: b.type.bodyStrong),
+                Text(hint, style: b.type.meta),
+              ],
+            ),
+          ),
+          BhorIconButton(
+            key: const ValueKey<String>('csv-open-attendance-report'),
+            icon: BhorIcons.chevronRight,
+            semanticLabel: title,
+            size: BhorButtonSize.sm,
+            onPressed: onOpen,
+          ),
         ],
       ),
     );
