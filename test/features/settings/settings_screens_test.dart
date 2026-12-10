@@ -56,6 +56,8 @@ String _shown(String text) => toDisplayText(text, <String, String>{
       'date': _bn.setPhDate,
       'remaining_line': _bn.setPhRemainingLine,
       'receipt_no': _bn.setPhReceiptNo,
+      'institution': _bn.setPhInstitution,
+      'guardian_phone': _bn.setPhGuardianPhone,
     });
 
 List<Override> _overrides(SeededFakes fakes) => <Override>[

@@ -267,7 +267,7 @@ void main() {
     Future<void> openReceipt(WidgetTester tester, SeededFakes f) async {
       await pumpApp(
         tester,
-        _Launcher((BuildContext c) => showReceiptSheet(c, receiptId: 'rcp-2')),
+        _Launcher((BuildContext c) => showReceipt(c, receiptId: 'rcp-2')),
         overrides: f.overrides,
       );
       await tester.tap(find.text('open'));
