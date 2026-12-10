@@ -76,7 +76,8 @@ Set<YearMonth> partialMonthsOf(List<Payment> rows, EnrollmentDues? dues) {
 /// " — {center}" / " ({id})" / " ({receipt_no})" / " #{receipt_no}" /
 /// " নং {receipt_no}" so the
 /// message never shows empty brackets; an empty institution or guardian
-/// phone removes " ({x})", ", {x}" or " — {x}" around it.
+/// phone removes " ({x})", ", {x}" or " — {x}" around it, or the whole
+/// "Label: {x}" line when that is all the line says.
 String renderReceiptText({
   required ReceiptFacts facts,
   required String template,
@@ -109,7 +110,9 @@ String renderReceiptText({
     text = text
         .replaceAll(' ({$key})', '')
         .replaceAll(', {$key}', '')
-        .replaceAll(' — {$key}', '');
+        .replaceAll(' — {$key}', '')
+        // A whole "Label: {key}" line (the default receipts) goes away too.
+        .replaceAll(RegExp('^[^\\n{}]*[:：][ \\t]*\\{$key\\}[ \\t]*(\\r?\\n|\$)', multiLine: true), '');
   }
   final String remainingLine =
       facts.remaining > 0 ? l10n.payReceiptRemaining(fmt.money(facts.remaining)) : l10n.payReceiptAllPaid;

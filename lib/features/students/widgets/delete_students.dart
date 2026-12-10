@@ -1,7 +1,8 @@
 // Deleting students (one from the profile, several from the selection bar):
 // a confirm with what goes with them, then a soft delete and an Undo toast
 // that brings back exactly what the delete removed (StudentsRepository
-// .restore).
+// .restore). When any of them is still active the confirm first offers "Mark
+// as left instead" (the usual mark-left flow, nothing is deleted).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +13,10 @@ import 'package:attendance_alamin/app/l10n/l10n_x.dart';
 import 'package:attendance_alamin/core/errors/app_exception.dart';
 import 'package:attendance_alamin/data/repositories/people_providers.dart';
 import 'package:attendance_alamin/data/repositories/students_repository.dart';
+import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/student.dart';
+import 'package:attendance_alamin/features/students/widgets/leave_dialog.dart';
+import 'package:attendance_alamin/features/students/widgets/student_bulk_actions.dart';
 
 /// How long the Undo toast stays.
 const Duration kDeleteUndoDuration = Duration(seconds: 10);
@@ -30,6 +34,8 @@ Future<DeleteImpact> totalDeleteImpact(StudentsRepository repo, Iterable<String>
   }
   return DeleteImpact(sessions: sessions, payments: payments, students: students);
 }
+
+enum _DeleteChoice { delete, markLeft }
 
 /// Asks, deletes [students] and shows the Undo toast. [onDeleted] runs right
 /// after the delete (leave the profile, clear the selection). True when
@@ -58,14 +64,42 @@ Future<bool> deleteStudentsWithUndo(
           fmt.number(impact.sessions),
         );
   final String message = (!one && impact.payments > 0) ? '$body\n\n${l10n.stuBulkDeletePaymentsWarn}' : body;
-  final bool ok = await showBhorConfirm(
-    context,
-    title: one ? l10n.stuDeleteTitle(students.first.name) : l10n.stuBulkDeleteTitle(fmt.number(students.length)),
-    message: message,
-    confirmLabel: one ? l10n.commonDelete : l10n.stuBulkDeleteConfirm(fmt.number(students.length)),
-    destructive: true,
-  );
-  if (!ok) return false;
+  final String title =
+      one ? l10n.stuDeleteTitle(students.first.name) : l10n.stuBulkDeleteTitle(fmt.number(students.length));
+  final String confirmLabel = one ? l10n.commonDelete : l10n.stuBulkDeleteConfirm(fmt.number(students.length));
+  final bool canLeave = students.any((Student s) => s.status == StudentStatus.active);
+  if (canLeave) {
+    // Delete is the last resort: "Mark as left instead" keeps every record.
+    final _DeleteChoice? choice = await showBhorConfirmChoice<_DeleteChoice>(
+      context,
+      title: title,
+      message: one ? message : '$message\n\n${l10n.stuDeleteLeftHint}',
+      primaryLabel: confirmLabel,
+      primaryValue: _DeleteChoice.delete,
+      secondaryLabel: l10n.stuDeleteMarkLeft,
+      secondaryValue: _DeleteChoice.markLeft,
+      destructive: true,
+    );
+    if (choice == null) return false;
+    if (choice == _DeleteChoice.markLeft) {
+      if (!context.mounted) return false;
+      if (one) {
+        await openLeaveDialog(context, studentId: students.first.id);
+      } else {
+        await bulkMarkLeft(context, students);
+      }
+      return false;
+    }
+  } else {
+    final bool ok = await showBhorConfirm(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      destructive: true,
+    );
+    if (!ok) return false;
+  }
   final List<String> done = <String>[];
   AppException? failure;
   for (final String id in ids) {

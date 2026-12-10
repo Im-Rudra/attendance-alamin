@@ -246,3 +246,20 @@ class EnrollChoice extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Suggestions for the school / college field: the [known] institutions that
+/// contain what was typed (case-insensitive), the one already typed in full
+/// left out, at most [limit]. Nothing typed gives the first [limit] ([known] is
+/// already most-used first).
+List<String> suggestInstitutions(List<String> known, String typed, {int limit = 5}) {
+  final String t = typed.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+  final List<String> out = <String>[];
+  for (final String k in known) {
+    final String lower = k.toLowerCase();
+    if (lower == t) continue;
+    if (t.isNotEmpty && !lower.contains(t)) continue;
+    out.add(k);
+    if (out.length >= limit) break;
+  }
+  return out;
+}

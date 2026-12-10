@@ -11,8 +11,10 @@ import 'package:attendance_alamin/app/providers/core_providers.dart';
 import 'package:attendance_alamin/core/time/local_date.dart';
 import 'package:attendance_alamin/core/time/year_month.dart';
 import 'package:attendance_alamin/data/repositories/enrollments_repository.dart';
+import 'package:attendance_alamin/data/repositories/students_repository.dart';
 import 'package:attendance_alamin/features/students/controllers/student_actions.dart';
 import 'package:attendance_alamin/features/students/controllers/student_form_model.dart';
+import 'package:attendance_alamin/features/students/controllers/student_providers.dart';
 import 'package:attendance_alamin/features/students/widgets/photo_picker.dart';
 
 /// Puts the caret in [node] on the first frame after the surrounding panel has
@@ -29,7 +31,7 @@ void focusAfterOpen(State<StatefulWidget> state, FocusNode node, {int tries = 3}
   });
 }
 
-/// Name and guardian phone, then "আরও তথ্য" (roll, student phone, guardian
+/// Name, guardian phone and school / college, then "আরও তথ্য" (roll, student phone, guardian
 /// name, admission date, photo, notes).
 class StudentFieldsView extends StatefulWidget {
   const StudentFieldsView({
@@ -101,6 +103,8 @@ class _StudentFieldsViewState extends State<StudentFieldsView> {
               label: l10n.stuFieldGuardianPhone,
               error: model.errors['guardianPhone'],
             ),
+            const SizedBox(height: BhorSpace.s12),
+            InstitutionField(model: model),
             const SizedBox(height: BhorSpace.s4),
             BhorPressable(
               key: const ValueKey<String>('stu-more-info'),
@@ -469,6 +473,70 @@ class JoinDateField extends ConsumerWidget {
           Text(l10n.stuJoinedOnHint, style: b.type.label.copyWith(color: b.colors.text2)),
         ],
       ],
+    );
+  }
+}
+
+/// "School / college" (optional) with suggestions from what was typed for
+/// other students: once something is typed, a short list of the matching
+/// institutions shows under the field, filtered as you type; a tap fills the
+/// field. (Not tied to focus: pressing a row would take focus first.)
+class InstitutionField extends ConsumerStatefulWidget {
+  const InstitutionField({super.key, required this.model});
+
+  final StudentFormModel model;
+
+  @override
+  ConsumerState<InstitutionField> createState() => _InstitutionFieldState();
+}
+
+class _InstitutionFieldState extends ConsumerState<InstitutionField> {
+  void _pick(String value) {
+    widget.model.institution.value =
+        TextEditingValue(text: value, selection: TextSelection.collapsed(offset: value.length));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final StudentFormModel model = widget.model;
+    final List<String> known = ref.watch(stuInstitutionsProvider).value ?? const <String>[];
+    return ListenableBuilder(
+      listenable: model.institution,
+      builder: (BuildContext context, Widget? _) {
+        final List<String> hints = model.institution.text.trim().isEmpty
+            ? const <String>[]
+            : suggestInstitutions(known, model.institution.text);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            BhorTextField(
+              key: const ValueKey<String>('stu-field-institution'),
+              controller: model.institution,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              inputFormatters: <TextInputFormatter>[LengthLimitingTextInputFormatter(kMaxInstitutionLength)],
+              label: l10n.stuFieldInstitution,
+            ),
+            if (hints.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: BhorSpace.s8),
+                child: BhorList(
+                  key: const ValueKey<String>('stu-institution-suggestions'),
+                  children: <Widget>[
+                    for (int i = 0; i < hints.length; i++)
+                      BhorListRow(
+                        key: ValueKey<String>('stu-institution-${hints[i]}'),
+                        title: hints[i],
+                        divider: i != hints.length - 1,
+                        onTap: () => _pick(hints[i]),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

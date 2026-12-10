@@ -1059,5 +1059,39 @@
   "stuRejoinSame": "আগের ব্যাচেই ফিরবে",
   "@stuRejoinSame": {
     "description": "Rejoin: switch back to the batches they left."
+  },
+  "stuFieldInstitution": "স্কুল / কলেজ",
+  "@stuFieldInstitution": {
+    "description": "Student form: optional school or college field."
+  },
+  "stuInstitutionLine": "স্কুল/কলেজ: {name}",
+  "@stuInstitutionLine": {
+    "description": "Student profile header line with the school or college.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "আইডিয়াল স্কুল"
+      }
+    }
+  },
+  "stuColInstitution": "স্কুল / কলেজ",
+  "@stuColInstitution": {
+    "description": "Students table column title."
+  },
+  "stuFilterInstitution": "স্কুল / কলেজ",
+  "@stuFilterInstitution": {
+    "description": "Students list filter chip."
+  },
+  "stuFilterInstitutionAll": "সব স্কুল-কলেজ",
+  "@stuFilterInstitutionAll": {
+    "description": "Students list institution filter: no filter."
+  },
+  "stuDeleteMarkLeft": "বরং ‘চলে গেছে’ দিন",
+  "@stuDeleteMarkLeft": {
+    "description": "Delete confirm: secondary button that marks the students as left instead of deleting."
+  },
+  "stuDeleteLeftHint": "ইতিহাস রাখতে চাইলে ‘চলে গেছে’ দিন।",
+  "@stuDeleteLeftHint": {
+    "description": "Delete confirm (several students): hint about the mark-as-left button."
   }
 }

@@ -125,7 +125,7 @@ void main() {
       expect(file.bytes.sublist(0, 3), kUtf8Bom);
       final String csv = _text(file.bytes);
       final List<String> lines = csv.trimRight().split('\r\n');
-      expect(lines.first, 'রোল,নাম,ফোন,অভিভাবক,অভিভাবকের ফোন,অবস্থা,ভর্তির তারিখ,ব্যাচ');
+      expect(lines.first, 'রোল,নাম,ফোন,অভিভাবক,অভিভাবকের ফোন,স্কুল / কলেজ,অবস্থা,ভর্তির তারিখ,ব্যাচ');
       expect(file.rowCount, 4);
       expect(lines.length, 5);
       expect(csv, contains('রহিম উদ্দিন'));
@@ -137,7 +137,7 @@ void main() {
 
     test('students: English headers in English', () async {
       final CsvFile file = await _load(seedFakes(), CsvKind.students, en);
-      expect(_text(file.bytes).split('\r\n').first, 'Roll,Name,Phone,Guardian,Guardian phone,Status,Admission date,Batches');
+      expect(_text(file.bytes).split('\r\n').first, 'Roll,Name,Phone,Guardian,Guardian phone,School / college,Status,Admission date,Batches');
     });
 
     test('payments: only this month, with other income, oldest first', () async {

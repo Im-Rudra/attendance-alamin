@@ -48,6 +48,7 @@ Future<BulkAdded> bulkAddStudent({
   required String guardianPhone,
   required LocalDate today,
   String? roll,
+  String? institution,
 }) async {
   final String cleanName = Validators.name(name);
   final String? phone = Validators.phone(guardianPhone);
@@ -57,6 +58,7 @@ Future<BulkAdded> bulkAddStudent({
     roll: useRoll,
     guardianPhone: phone,
     admissionDate: today,
+    institution: institution,
   ));
   if (batchId != null) {
     try {

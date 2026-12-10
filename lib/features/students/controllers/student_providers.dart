@@ -30,6 +30,11 @@ import 'package:attendance_alamin/l10n/generated/app_localizations.dart';
 final stuRosterProvider = StreamProvider<List<Student>>(
     (ref) => ref.watch(studentsRepositoryProvider).watchAll());
 
+/// Schools / colleges typed for live students, most used first: the
+/// suggestions of the student form and the Students list filter.
+final stuInstitutionsProvider = StreamProvider<List<String>>(
+    (ref) => ref.watch(studentsRepositoryProvider).watchInstitutions());
+
 final stuStudentProvider = StreamProvider.family<Student?, String>(
     (ref, id) => ref.watch(studentsRepositoryProvider).watchById(id));
 
@@ -212,10 +217,15 @@ class StudentFilter {
     this.batchId,
     this.onlyDues = false,
     this.onlyLeft = false,
+    this.institution,
   });
 
   final String query;
   final String? batchId;
+
+  /// School / college chosen in the filter (null = any); compared ignoring
+  /// case and extra spaces.
+  final String? institution;
   final bool onlyDues;
   final bool onlyLeft;
 
@@ -225,14 +235,20 @@ class StudentFilter {
     bool clearBatch = false,
     bool? onlyDues,
     bool? onlyLeft,
+    String? institution,
+    bool clearInstitution = false,
   }) =>
       StudentFilter(
         query: query ?? this.query,
         batchId: clearBatch ? null : (batchId ?? this.batchId),
         onlyDues: onlyDues ?? this.onlyDues,
         onlyLeft: onlyLeft ?? this.onlyLeft,
+        institution: clearInstitution ? null : (institution ?? this.institution),
       );
 }
+
+/// Case- and space-insensitive form of an institution, for matching.
+String institutionKey(String? v) => (v ?? '').trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
 /// Name, roll or phone match; Bangla and ASCII digits both work.
 bool studentMatchesQuery(Student s, String rawQuery) {
@@ -268,6 +284,7 @@ List<StudentRow> applyStudentFilter(List<StudentRow> rows, StudentFilter f) {
           (f.batchId == null ||
               r.batches.any((Batch b) => b.id == f.batchId)) &&
           (!f.onlyDues || r.dues != null) &&
+          (f.institution == null || institutionKey(r.student.institution) == institutionKey(f.institution)) &&
           studentMatchesQuery(r.student, f.query))
         r,
   ];

@@ -9,8 +9,9 @@ import 'package:attendance_alamin/core/format/lang.dart';
 /// `{amount}` `{method}` `{date}` `{remaining_line}` `{receipt_no}` (slip
 /// number, schema v2; in the default titles: "রসিদ নং 2026-0007 — centre").
 /// A receipt without a number drops it (see `renderReceiptText`). Schema v3
-/// adds `{institution}` and `{guardian_phone}` for the teacher's own
-/// templates; the defaults do not use them.
+/// adds `{institution}` and `{guardian_phone}`: the default receipts (bn and
+/// en) print them on their own lines under the student, and a line whose value
+/// is empty is dropped. A teacher's own template keeps exactly what it says.
 abstract final class DefaultTemplates {
   static const reminderBn = 'সম্মানিত অভিভাবক,\n'
       '{student}-এর {batch} ব্যাচের {months} মাসের বেতন মোট ৳{amount} এখনো বাকি আছে। '
@@ -24,6 +25,8 @@ abstract final class DefaultTemplates {
 
   static const receiptBn = 'রসিদ নং {receipt_no} — {center}\n'
       'শিক্ষার্থী: {student} ({id})\n'
+      'অভিভাবকের ফোন: {guardian_phone}\n'
+      'স্কুল/কলেজ: {institution}\n'
       'ব্যাচ: {batch}\n'
       'মাস: {months}\n'
       'জমা: ৳{amount} ({method}), তারিখ {date}\n'
@@ -32,6 +35,8 @@ abstract final class DefaultTemplates {
 
   static const receiptEn = 'Receipt #{receipt_no} — {center}\n'
       'Student: {student} ({id})\n'
+      "Guardian's phone: {guardian_phone}\n"
+      'School / college: {institution}\n'
       'Batch: {batch}\n'
       'Months: {months}\n'
       'Paid: ৳{amount} ({method}), date {date}\n'
