@@ -3,6 +3,8 @@
 // tuition", then a searchable picker of that kind; `initialBatchId` comes from
 // the route `extra`); saving runs the duplicate guard (UX 2e).
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,21 +23,28 @@ import 'package:attendance_alamin/domain/models/drafts.dart';
 import 'package:attendance_alamin/domain/models/student.dart';
 import 'package:attendance_alamin/domain/models/subject.dart';
 import 'package:attendance_alamin/features/batches/widgets/panel_footer.dart';
+import 'package:attendance_alamin/features/extras/ui/bulk_add_screen.dart';
 import 'package:attendance_alamin/features/students/controllers/student_actions.dart';
 import 'package:attendance_alamin/features/students/controllers/student_form_model.dart';
 import 'package:attendance_alamin/features/students/controllers/student_nav.dart';
 import 'package:attendance_alamin/features/students/controllers/student_providers.dart';
+import 'package:attendance_alamin/features/students/widgets/enroll_in_picker.dart';
 import 'package:attendance_alamin/features/students/widgets/student_dialogs.dart';
 import 'package:attendance_alamin/features/students/widgets/student_fields.dart';
 
 /// Opens the student form in the adaptive panel (expanding sheet on phones,
 /// floating side panel on desktop). True when saved, null when dismissed.
-/// Closing with unsaved input asks first (`dirty:`).
-Future<bool?> showStudentFormPanel(BuildContext context, {String? studentId, String? initialBatchId}) {
+/// Closing with unsaved input asks first (`dirty:`). A new student's form
+/// links to "Add many at once": the form closes (asking first when something
+/// was typed) and bulk add opens with the batch chosen so far.
+Future<bool?> showStudentFormPanel(BuildContext context, {String? studentId, String? initialBatchId}) async {
   final PanelFooterSlot slot = PanelFooterSlot();
   final ValueNotifier<bool> dirty = ValueNotifier<bool>(false);
   final l10n = context.l10n;
-  return showBhorPanel<bool>(
+  final NavigatorState root = Navigator.of(context, rootNavigator: true);
+  var addMany = false;
+  String? addManyBatch;
+  final bool? saved = await showBhorPanel<bool>(
     context,
     title: studentId == null ? l10n.shellTitleStudentNew : l10n.shellTitleStudentEdit,
     kind: BhorPanelKind.form,
@@ -48,8 +57,19 @@ Future<bool?> showStudentFormPanel(BuildContext context, {String? studentId, Str
       embedded: true,
       footerSlot: slot,
       dirty: dirty,
+      onAddMany: studentId != null
+          ? null
+          : (String? batchId) {
+              addMany = true;
+              addManyBatch = batchId;
+            },
     ),
   );
+  if (addMany) {
+    final BuildContext? host = context.mounted ? context : root.overlay?.context;
+    if (host != null && host.mounted) unawaited(showBulkAddPanel(host, batchId: addManyBatch));
+  }
+  return saved;
 }
 
 class StudentFormScreen extends ConsumerStatefulWidget {
@@ -60,7 +80,12 @@ class StudentFormScreen extends ConsumerStatefulWidget {
     this.embedded = false,
     this.footerSlot,
     this.dirty,
+    this.onAddMany,
   });
+
+  /// Set for a new student in the panel: shows "Add many at once"; called
+  /// with the batch chosen so far, right before the form closes.
+  final void Function(String? batchId)? onAddMany;
 
   /// Set by the hosting panel: written true while the form has unsaved input
   /// (the panel then asks before closing). Standalone pages guard themselves.
@@ -80,16 +105,9 @@ class StudentFormScreen extends ConsumerStatefulWidget {
   ConsumerState<StudentFormScreen> createState() => _StudentFormScreenState();
 }
 
-/// "Enrol in" of the add-student form.
-enum EnrollKindChoice { none, batch, tuition }
-
 class _StudentFormScreenState extends ConsumerState<StudentFormScreen> {
   StudentFormModel? _model;
   EnrollChoice? _choice;
-
-  /// The teacher's "Enrol in" pick; null = follow the chosen batch (none
-  /// until one is chosen, e.g. from the route).
-  EnrollKindChoice? _kindPick;
   bool _missing = false;
   bool _busy = false;
   String? _error;
@@ -200,6 +218,19 @@ class _StudentFormScreenState extends ConsumerState<StudentFormScreen> {
     stuClose(context, fallback: fallback);
   }
 
+  /// Closes this form for bulk add (asks first when something was typed).
+  Future<void> _addMany() async {
+    final void Function(String? batchId)? open = widget.onAddMany;
+    if (open == null || _busy) return;
+    if (_dirty.value) {
+      final bool discard = await showBhorDiscardConfirm(context);
+      if (!discard || !mounted) return;
+      _dirty.value = false;
+    }
+    open(_choice?.batchId);
+    Navigator.of(context).pop();
+  }
+
   Future<void> _save() async {
     final l10n = context.l10n;
     final StudentFormModel model = _model!;
@@ -306,17 +337,29 @@ class _StudentFormScreenState extends ConsumerState<StudentFormScreen> {
       return '';
     }
 
-    EnrollKindChoice kindOf(String? batchId) {
-      if (_kindPick != null) return _kindPick!;
-      for (final Batch b in batches) {
-        if (b.id == batchId) return b.isTuition ? EnrollKindChoice.tuition : EnrollKindChoice.batch;
-      }
-      return EnrollKindChoice.none;
+    String labelOf(Batch b) {
+      final String subject = subjectOf(b);
+      return subject.isEmpty ? b.name : '$subject · ${b.name}';
     }
 
     final Widget form = model == null ? const SizedBox.shrink() : Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (_isNew && widget.onAddMany != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: BhorSpace.s8),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: BhorButton(
+                key: const ValueKey<String>('stu-form-add-many'),
+                label: l10n.stuAddMany,
+                icon: BhorIcons.students,
+                size: BhorButtonSize.sm,
+                variant: BhorButtonVariant.ghost,
+                onPressed: _busy ? null : _addMany,
+              ),
+            ),
+          ),
         StudentFieldsView(
           model: model,
           today: today,
@@ -330,67 +373,16 @@ class _StudentFormScreenState extends ConsumerState<StudentFormScreen> {
           ListenableBuilder(
             listenable: choice,
             builder: (BuildContext context, Widget? _) {
-              final EnrollKindChoice kind = kindOf(choice.batchId);
-              final List<Batch> ofKind = <Batch>[
-                for (final Batch b in batches)
-                  if (b.isTuition == (kind == EnrollKindChoice.tuition)) b,
-              ];
-              final String? chosen =
-                  ofKind.any((Batch b) => b.id == choice.batchId) ? choice.batchId : null;
-              void pickKind(EnrollKindChoice k) {
-                // A batch of the other kind (or "Not yet") is no longer chosen.
-                final bool keep = k != EnrollKindChoice.none &&
-                    batches.any((Batch b) =>
-                        b.id == choice.batchId && b.isTuition == (k == EnrollKindChoice.tuition));
-                setState(() => _kindPick = k);
-                if (!keep && choice.batchId != null) choice.setBatch(null);
-              }
-
+              final String? chosen = batches.any((Batch b) => b.id == choice.batchId) ? choice.batchId : null;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Wrap(
-                    key: const ValueKey<String>('stu-form-enroll-kind'),
-                    spacing: BhorSpace.s8,
-                    runSpacing: BhorSpace.s8,
-                    children: <Widget>[
-                      for (final (EnrollKindChoice k, String label) in <(EnrollKindChoice, String)>[
-                        (EnrollKindChoice.none, l10n.stuEnrollKindNone),
-                        (EnrollKindChoice.batch, l10n.stuEnrollKindBatch),
-                        (EnrollKindChoice.tuition, l10n.stuEnrollKindTuition),
-                      ])
-                        BhorChip(
-                          key: ValueKey<String>('stu-enroll-kind-${k.name}'),
-                          label: label,
-                          selected: kind == k,
-                          onSelected: (_) => pickKind(k),
-                        ),
-                    ],
+                  EnrollInPicker(
+                    batches: batches,
+                    labelOf: labelOf,
+                    value: choice.batchId,
+                    onChanged: choice.setBatch,
                   ),
-                  if (kind != EnrollKindChoice.none) ...<Widget>[
-                    const SizedBox(height: BhorSpace.s12),
-                    if (ofKind.isEmpty)
-                      Text(
-                        kind == EnrollKindChoice.tuition ? l10n.stuNoTuitionsYet : l10n.stuNoBatchesYet,
-                        style: th.type.body.copyWith(color: th.colors.text2),
-                      )
-                    else
-                      BhorSelect<String>(
-                        key: const ValueKey<String>('stu-form-batch'),
-                        label: kind == EnrollKindChoice.tuition ? l10n.stuPickTuition : l10n.stuBatchOptional,
-                        hint: l10n.stuPickHint,
-                        searchable: true,
-                        value: chosen,
-                        options: <BhorOption<String>>[
-                          for (final Batch b in ofKind)
-                            BhorOption<String>(
-                              b.id,
-                              subjectOf(b).isEmpty ? b.name : '${subjectOf(b)} · ${b.name}',
-                            ),
-                        ],
-                        onChanged: choice.setBatch,
-                      ),
-                  ],
                   if (chosen != null) ...<Widget>[
                     const SizedBox(height: BhorSpace.s12),
                     ListenableBuilder(

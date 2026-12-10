@@ -143,18 +143,31 @@ Future<String> createStudentAndEnroll({
 
 /// Months of the gap between the leave and today that a rejoin would waive:
 /// the distinct months after the last billable month and before this month
-/// (the same count `StudentsRepository.rejoin` reports).
-int rejoinGapMonths(Student student, List<Enrollment> enrollments, LocalDate today) {
+/// (the same count `StudentsRepository.rejoin` reports). With [only], just
+/// those enrolments count (the ones the teacher re-opens).
+int rejoinGapMonths(Student student, List<Enrollment> enrollments, LocalDate today, {Set<String>? only}) {
   final LocalDate? left = student.leftDate;
   if (left == null) return 0;
   var gap = 0;
   for (final Enrollment e in enrollments) {
     final YearMonth? lbm = e.endMonth;
     if (lbm == null || e.endDate != left) continue;
+    if (only != null && !only.contains(e.id)) continue;
     final int n = lbm.monthsUntil(today.yearMonth) - 1;
     if (n > gap) gap = n;
   }
   return gap;
+}
+
+/// The enrolments that ended with the student's leave (what a rejoin can
+/// re-open), in [enrollments] order.
+List<Enrollment> enrollmentsLeftWith(Student student, List<Enrollment> enrollments) {
+  final LocalDate? left = student.leftDate;
+  if (left == null) return const <Enrollment>[];
+  return <Enrollment>[
+    for (final Enrollment e in enrollments)
+      if (e.endDate == left) e,
+  ];
 }
 
 /// Months offered for a first/last billable month dropdown, always including

@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:attendance_alamin/app/ds/ds.dart';
-import 'package:attendance_alamin/app/l10n/error_text.dart';
 import 'package:attendance_alamin/app/l10n/l10n_x.dart';
 import 'package:attendance_alamin/app/providers/attendance_providers.dart';
 import 'package:attendance_alamin/app/providers/dues_providers.dart';
@@ -15,9 +14,7 @@ import 'package:attendance_alamin/app/routes.dart';
 import 'package:attendance_alamin/app/services/contact_actions.dart';
 import 'package:attendance_alamin/app/shell/pane_split.dart';
 import 'package:attendance_alamin/app/shell/window_class.dart';
-import 'package:attendance_alamin/core/errors/app_exception.dart';
 import 'package:attendance_alamin/core/format/app_format.dart';
-import 'package:attendance_alamin/data/repositories/people_providers.dart';
 import 'package:attendance_alamin/domain/dues/dues_models.dart';
 import 'package:attendance_alamin/domain/models/enrollment.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
@@ -28,6 +25,7 @@ import 'package:attendance_alamin/features/students/controllers/student_nav.dart
 import 'package:attendance_alamin/features/students/ui/student_form_screen.dart';
 import 'package:attendance_alamin/features/students/controllers/student_providers.dart';
 import 'package:attendance_alamin/features/students/students_entry.dart';
+import 'package:attendance_alamin/features/students/widgets/delete_students.dart';
 import 'package:attendance_alamin/features/students/widgets/enrollment_card.dart';
 import 'package:attendance_alamin/features/students/widgets/rejoin_flow.dart';
 import 'package:attendance_alamin/features/students/widgets/student_avatar.dart';
@@ -157,27 +155,13 @@ class StudentProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Student s) async {
-    final l10n = context.l10n;
-    final fmt = context.fmt;
-    final repo = ref.read(studentsRepositoryProvider);
-    final impact = await repo.deleteImpact(s.id);
-    if (!context.mounted) return;
-    final bool ok = await showBhorConfirm(
+    await deleteStudentsWithUndo(
       context,
-      title: l10n.stuDeleteTitle(s.name),
-      message: l10n.stuDeleteBody(
-          fmt.number(impact.sessions), fmt.number(impact.payments)),
-      confirmLabel: l10n.commonDelete,
-      destructive: true,
+      <Student>[s],
+      onDeleted: () {
+        if (context.mounted) stuGo(context, Routes.students);
+      },
     );
-    if (!ok) return;
-    try {
-      await repo.softDelete(s.id);
-      if (!context.mounted) return;
-      stuGo(context, Routes.students);
-    } on AppException catch (e) {
-      if (context.mounted) BhorToast.show(context, message: errorText(l10n, e));
-    }
   }
 }
 

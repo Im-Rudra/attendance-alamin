@@ -1,10 +1,13 @@
 // BulkAddScreen (F20): a repeating mini form (name, guardian phone) with
 // "Save & next". On desktop it opens as a wide side panel from the batch ⋮
-// menu (showBulkAddPanel; Finish and Save & next sit in the panel footer);
-// the routed full-page form stays only as a fallback. Built for the setup evening: type a name, Tab, type the
-// phone, Enter - it saves, enrols the student in the batch and the cursor is
-// back in the name field. A phone that already belongs to someone only asks
-// once (siblings share a guardian number).
+// menu (batch preselected) or from Add student › "Add many at once"
+// (showBulkAddPanel; Finish and Save & next sit in the panel footer); the
+// routed full-page form stays only as a fallback. "Enrol in: Not yet · Batch
+// · Private tuition" says where they go (nowhere yet is fine). Built for the
+// setup evening: type a name, Tab, type the phone, Enter - it saves, enrols
+// the student (when a batch is chosen) and the cursor is back in the name
+// field. A phone that already belongs to someone only asks once (siblings
+// share a guardian number).
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -21,13 +24,17 @@ import 'package:attendance_alamin/app/shell/window_class.dart';
 import 'package:attendance_alamin/data/repositories/people_providers.dart';
 import 'package:attendance_alamin/domain/models/batch.dart';
 import 'package:attendance_alamin/domain/models/student.dart';
+import 'package:attendance_alamin/domain/models/subject.dart';
 import 'package:attendance_alamin/features/extras/controllers/bulk_add_service.dart';
 import 'package:attendance_alamin/features/extras/controllers/extra_providers.dart';
 import 'package:attendance_alamin/features/batches/widgets/panel_footer.dart';
 import 'package:attendance_alamin/features/extras/widgets/csv_import_flow.dart';
+import 'package:attendance_alamin/features/students/controllers/student_providers.dart';
+import 'package:attendance_alamin/features/students/widgets/enroll_in_picker.dart';
 
-/// Opens the bulk add form as a wide side panel (a sheet on phones).
-Future<void> showBulkAddPanel(BuildContext context, {required String batchId}) {
+/// Opens the bulk add form as a wide side panel (a sheet on phones), with
+/// [batchId] preselected in "Enrol in" (null = Not yet).
+Future<void> showBulkAddPanel(BuildContext context, {String? batchId}) {
   final PanelFooterSlot slot = PanelFooterSlot();
   final ValueNotifier<bool> dirty = ValueNotifier<bool>(false);
   return showBhorPanel<void>(
@@ -43,9 +50,10 @@ Future<void> showBulkAddPanel(BuildContext context, {required String batchId}) {
 }
 
 class BulkAddScreen extends ConsumerStatefulWidget {
-  const BulkAddScreen({super.key, required this.batchId, this.embedded = false, this.footerSlot, this.dirty});
+  const BulkAddScreen({super.key, this.batchId, this.embedded = false, this.footerSlot, this.dirty});
 
-  final String batchId;
+  /// Preselected batch / tuition (the batch ⋮ entry); null = Not yet.
+  final String? batchId;
 
   /// Hosted inside [showBhorPanel]: no scaffold; Finish / Save go to [footerSlot].
   final bool embedded;
@@ -76,6 +84,20 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
 
   /// Embedded: the CSV explainer replaces the form until a file is chosen.
   bool _csvStep = false;
+
+  /// Where the next students go ("Enrol in"); null = Not yet.
+  late String? _batchId = widget.batchId;
+
+  /// Ids of the batches that can be joined (null until they are loaded).
+  Set<String>? _openIds;
+
+  /// [_batchId] unless it turned out to be finished or gone.
+  String? get _target {
+    final String? id = _batchId;
+    final Set<String>? open = _openIds;
+    if (id == null || open == null) return id;
+    return open.contains(id) ? id : null;
+  }
 
   void _syncDirty() {
     final ValueNotifier<bool>? d = widget.dirty;
@@ -131,7 +153,7 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
       final BulkAdded added = await bulkAddStudent(
         students: students,
         enrollments: ref.read(enrollmentsRepositoryProvider),
-        batchId: widget.batchId,
+        batchId: _target,
         name: name,
         guardianPhone: phone,
         today: ref.read(todayProvider),
@@ -194,7 +216,7 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
       await startCsvStudentImport(
         context,
         ref,
-        batchId: widget.batchId,
+        batchId: _target,
         explain: !widget.embedded,
         onAdded: (List<BulkAdded> added) {
           if (!mounted) return;
@@ -218,14 +240,18 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(Routes.batch(widget.batchId));
+      final String? from = widget.batchId;
+      context.go(from == null ? Routes.students : Routes.batch(from));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final AsyncValue<Batch?> batch = ref.watch(extraBatchProvider(widget.batchId));
+    final String? preset = widget.batchId;
+    final AsyncValue<Batch?> batch =
+        preset == null ? AsyncValue<Batch?>.data(null) : ref.watch(extraBatchProvider(preset));
+    final bool missing = preset != null && batch.hasValue && batch.value == null;
     final double g = WindowClass.of(context).gutter;
     final bool wide = WindowClass.of(context).isWide;
 
@@ -234,10 +260,10 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
       body = BhorEmptyState(icon: BhorIcons.warning, title: l10n.commonLoadingFailed);
     } else if (!batch.hasValue) {
       body = const Center(child: BhorSpinner());
-    } else if (batch.value == null) {
+    } else if (missing) {
       body = BhorEmptyState(icon: BhorIcons.delete, title: l10n.extraBulkBatchMissing);
     } else {
-      final Widget form = _form(context, batch.value!);
+      final Widget form = _form(context);
       final Widget list = _addedList(context, scrollable: wide);
       body = wide
           ? Row(
@@ -251,9 +277,9 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
           : ListView(children: <Widget>[form, const SizedBox(height: BhorSpace.s12), list]);
     }
 
-    if (widget.embedded) return _embedded(context, batch);
+    if (widget.embedded) return _embedded(context, batch, missing: missing);
 
-    final bool ready = batch.value != null;
+    final bool ready = batch.hasValue && !missing;
     final Widget? bar = ready
         ? BhorActionBar(
             buttonKey: const ValueKey<String>('bulk-save'),
@@ -322,12 +348,12 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
 
   /// Panel content: the row editor fills the width, the list of added
   /// students follows, Finish and Save & next are the panel footer.
-  Widget _embedded(BuildContext context, AsyncValue<Batch?> batch) {
+  Widget _embedded(BuildContext context, AsyncValue<Batch?> batch, {required bool missing}) {
     final l10n = context.l10n;
     final BhorThemeData b = context.bhor;
     if (batch.hasError) return BhorEmptyState(icon: BhorIcons.warning, title: l10n.commonLoadingFailed);
     if (!batch.hasValue) return const Padding(padding: EdgeInsets.all(BhorSpace.s32), child: Center(child: BhorSpinner()));
-    if (batch.value == null) return BhorEmptyState(icon: BhorIcons.delete, title: l10n.extraBulkBatchMissing);
+    if (missing) return BhorEmptyState(icon: BhorIcons.delete, title: l10n.extraBulkBatchMissing);
     _syncDirty();
     final String? reason = _name.text.trim().isEmpty ? l10n.extraBulkDisabledName : null;
     widget.footerSlot?.publish(
@@ -376,7 +402,7 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                _form(context, batch.value!, card: false),
+                _form(context, card: false),
                 if (_added.isNotEmpty) ...<Widget>[
                   const SizedBox(height: BhorSpace.s16),
                   _addedList(context, scrollable: false),
@@ -386,9 +412,23 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
     );
   }
 
-  Widget _form(BuildContext context, Batch batch, {bool card = true}) {
+  Widget _form(BuildContext context, {bool card = true}) {
     final l10n = context.l10n;
     final BhorThemeData b = context.bhor;
+    final List<Batch> open = <Batch>[
+      for (final Batch bt in ref.watch(stuBatchesProvider).value ?? const <Batch>[])
+        if (!bt.archived) bt,
+    ];
+    final List<Subject> subjects = ref.watch(stuSubjectsProvider).value ?? const <Subject>[];
+    String labelOf(Batch bt) {
+      for (final Subject sub in subjects) {
+        if (sub.id == bt.subjectId) return '${sub.name} · ${bt.name}';
+      }
+      return bt.name;
+    }
+
+    if (ref.watch(stuBatchesProvider).hasValue) _openIds = <String>{for (final Batch bt in open) bt.id};
+    final bool enrolling = open.any((Batch bt) => bt.id == _batchId);
     final Widget nameField = BhorTextField(
     key: const ValueKey<String>('bulk-name'),
     textCapitalization: TextCapitalization.words,
@@ -421,17 +461,25 @@ class _BulkAddScreenState extends ConsumerState<BulkAddScreen> {
     final Widget content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(
-            l10n.extraBulkIntoBatch(batch.name),
-            style: b.type.bodyStrong.copyWith(color: b.colors.accent),
+          Text(l10n.stuEnrollIn, style: b.type.heading),
+          const SizedBox(height: BhorSpace.s8),
+          EnrollInPicker(
+            key: const ValueKey<String>('bulk-enroll-in'),
+            keyPrefix: 'bulk',
+            batches: open,
+            labelOf: labelOf,
+            value: _batchId,
+            onChanged: (String? id) => setState(() => _batchId = id),
           ),
-          const SizedBox(height: BhorSpace.s4),
-          Text(
-            l10n.onbBillingStartNote(context.fmt.monthYear(ref.watch(todayProvider).yearMonth)),
-            key: const ValueKey<String>('bulk-billing-note'),
-            style: b.type.body.copyWith(color: b.colors.text2),
-          ),
-          const SizedBox(height: BhorSpace.s12),
+          if (enrolling) ...<Widget>[
+            const SizedBox(height: BhorSpace.s8),
+            Text(
+              l10n.onbBillingStartNote(context.fmt.monthYear(ref.watch(todayProvider).yearMonth)),
+              key: const ValueKey<String>('bulk-billing-note'),
+              style: b.type.body.copyWith(color: b.colors.text2),
+            ),
+          ],
+          const SizedBox(height: BhorSpace.s16),
           if (widget.embedded)
             LayoutBuilder(
               builder: (BuildContext context, BoxConstraints c) {

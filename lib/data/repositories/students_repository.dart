@@ -39,12 +39,22 @@ abstract interface class StudentsRepository {
       {required LocalDate on,
       required Map<String, YearMonth> lastBillableByEnrollment});
 
-  /// Status active again; re-opens the enrollments that ended with the leave
-  /// (clears LBM and end date). Returns the number of distinct gap months
-  /// (after the LBM, before the month of [on], default today); with
-  /// [waiveGap] they are waived. [on] ("back from") before the leave date
-  /// throws `dateInvalid`.
-  Future<int> rejoin(String id, {required bool waiveGap, LocalDate? on});
+  /// Status active again. Re-opens the enrollments that ended with the leave
+  /// (clears LBM and end date): those in [enrollmentIds] when given (an id
+  /// that did not end with the leave is ignored; one in a finished batch
+  /// throws `batchArchived`), else every one whose batch is not finished.
+  /// [newBatchId] also enrols them in that batch from [on] (billing from
+  /// that month; a finished batch throws `batchArchived`, one they are
+  /// already in `duplicateOpenEnrollment`). Returns the number of distinct
+  /// gap months of the re-opened enrollments (after the LBM, before the
+  /// month of [on], default today); with [waiveGap] they are waived. [on]
+  /// ("back from") before the leave date throws `dateInvalid`. One
+  /// transaction.
+  Future<int> rejoin(String id,
+      {required bool waiveGap,
+      LocalDate? on,
+      Set<String>? enrollmentIds,
+      String? newBatchId});
 
   Future<Uint8List?> getPhoto(String id);
 
@@ -56,6 +66,11 @@ abstract interface class StudentsRepository {
   Future<DeleteImpact> deleteImpact(String id);
 
   /// Tombstones the student with its enrollments, fee overrides, payments,
-  /// attendance marks and photo.
+  /// attendance marks and photo (all with the same `deleted_at` stamp).
   Future<void> softDelete(String id);
+
+  /// Undoes [softDelete] for each of [ids]: the student and exactly the rows
+  /// that delete took with it (same stamp) come back. Rows deleted earlier
+  /// on their own stay deleted. Ids that are live or unknown are skipped.
+  Future<void> restore(List<String> ids);
 }
