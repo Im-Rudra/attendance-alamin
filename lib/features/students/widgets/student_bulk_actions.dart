@@ -1,7 +1,8 @@
 // The selection bar of the students list (item 10) and its bulk actions:
-// enrol in a batch · mark as left · share fee reminders (one message per
-// guardian, the dues reminder text) · copy phone numbers · export CSV ·
-// clear. There is deliberately no bulk delete.
+// select all listed · enrol in a batch · mark as left · share fee reminders
+// (one message per guardian, the dues reminder text) · copy phone numbers ·
+// export CSV · delete (red, last, behind a divider; confirm with the summed
+// impact, then Undo) · clear.
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -33,6 +34,7 @@ import 'package:attendance_alamin/features/students/controllers/student_actions.
 import 'package:attendance_alamin/features/students/controllers/student_form_model.dart';
 import 'package:attendance_alamin/features/students/controllers/student_providers.dart';
 import 'package:attendance_alamin/features/students/controllers/student_selection.dart';
+import 'package:attendance_alamin/features/students/widgets/delete_students.dart';
 import 'package:attendance_alamin/features/students/widgets/student_fields.dart';
 
 /// Below this width the bar shows the count, one "Actions" menu and ✕.
@@ -40,11 +42,23 @@ const double kSelectionBarCompactWidth = 560;
 
 /// "{n} selected" and the bulk actions, pinned under the list.
 class StudentSelectionBar extends ConsumerWidget {
-  const StudentSelectionBar({super.key, required this.students, required this.onClear});
+  const StudentSelectionBar({
+    super.key,
+    required this.students,
+    required this.onClear,
+    this.listedCount = 0,
+    this.onSelectAll,
+  });
 
   /// The selected students that are listed, in list order.
   final List<Student> students;
   final VoidCallback onClear;
+
+  /// How many rows the list shows now (the filtered list).
+  final int listedCount;
+
+  /// Selects every listed row; "Select all ({n})" shows until all are selected.
+  final VoidCallback? onSelectAll;
 
   static const Key barKey = ValueKey<String>('stu-selection-bar');
 
@@ -60,6 +74,16 @@ class StudentSelectionBar extends ConsumerWidget {
       _BulkAction('left', BhorIcons.leftStudents, l10n.stuBulkLeft, () => bulkMarkLeft(context, students),
           destructive: true),
     ];
+    final _BulkAction delete = _BulkAction(
+      'delete',
+      BhorIcons.delete,
+      l10n.stuBulkDelete,
+      () => bulkDelete(context, students),
+      destructive: true,
+    );
+    final VoidCallback? selectAll = onSelectAll;
+    final bool canSelectAll = selectAll != null && students.length < listedCount;
+    final String selectAllLabel = l10n.stuBulkSelectAll(context.fmt.number(listedCount));
     final Widget count = Semantics(
       liveRegion: true,
       child: Text(
@@ -88,7 +112,14 @@ class StudentSelectionBar extends ConsumerWidget {
                       context,
                       anchor: btn,
                       items: <BhorMenuItem>[
-                        for (final _BulkAction a in actions)
+                        if (canSelectAll)
+                          BhorMenuItem(
+                            key: const ValueKey<String>('stu-bulk-item-select-all'),
+                            icon: BhorIcons.checkCircle,
+                            label: selectAllLabel,
+                            onTap: selectAll,
+                          ),
+                        for (final _BulkAction a in <_BulkAction>[...actions, delete])
                           BhorMenuItem(
                             key: ValueKey<String>('stu-bulk-item-${a.id}'),
                             icon: a.icon,
@@ -119,6 +150,15 @@ class StudentSelectionBar extends ConsumerWidget {
                 padding: const EdgeInsetsDirectional.only(end: BhorSpace.s8),
                 child: count,
               ),
+              if (canSelectAll)
+                BhorButton(
+                  key: const ValueKey<String>('stu-bulk-select-all'),
+                  label: selectAllLabel,
+                  icon: BhorIcons.checkCircle,
+                  size: BhorButtonSize.sm,
+                  variant: BhorButtonVariant.ghost,
+                  onPressed: selectAll,
+                ),
               for (final _BulkAction a in actions)
                 BhorButton(
                   key: ValueKey<String>('stu-bulk-${a.id}'),
@@ -128,6 +168,20 @@ class StudentSelectionBar extends ConsumerWidget {
                   variant: BhorButtonVariant.secondary,
                   onPressed: a.run,
                 ),
+              SizedBox(
+                key: const ValueKey<String>('stu-bulk-divider'),
+                width: 1,
+                height: BhorSpace.s20,
+                child: ColoredBox(color: b.colors.line),
+              ),
+              BhorButton(
+                key: const ValueKey<String>('stu-bulk-delete'),
+                label: delete.label,
+                icon: delete.icon,
+                size: BhorButtonSize.sm,
+                variant: BhorButtonVariant.danger,
+                onPressed: delete.run,
+              ),
               BhorButton(
                 key: const ValueKey<String>('stu-bulk-clear'),
                 label: l10n.stuBulkClear,
@@ -156,6 +210,20 @@ class _BulkAction {
 
 void _toast(BuildContext anchor, String message, {BhorTone tone = BhorTone.neutral}) {
   if (anchor.mounted) BhorToast.show(anchor, message: message, tone: tone);
+}
+
+// ---- delete --------------------------------------------------------------------
+
+/// Deletes the selected students after a confirm with the summed impact
+/// (students · payments · attendance marks, and a clear warning when any of
+/// them has payments); the toast offers Undo.
+Future<void> bulkDelete(BuildContext context, List<Student> students) async {
+  final ProviderContainer c = ProviderScope.containerOf(context, listen: false);
+  await deleteStudentsWithUndo(
+    context,
+    students,
+    onDeleted: () => c.read(stuSelectionProvider.notifier).clear(),
+  );
 }
 
 // ---- copy phone numbers ------------------------------------------------------

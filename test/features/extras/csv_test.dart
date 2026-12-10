@@ -210,13 +210,13 @@ void main() {
 
   group('export sheet', () {
     testScreenMatrix(
-      'csv sheet: lists the three files',
+      'csv sheet: lists students, payments and the attendance report',
       () => const BhorScaffold(body: CsvExportSheet(initialMonth: _nov)),
       overrides: () => seedFakes().overrides,
       verify: (WidgetTester tester) async {
         expect(find.byKey(const ValueKey<String>('csv-save-students')), findsOneWidget);
         expect(find.byKey(const ValueKey<String>('csv-save-payments')), findsOneWidget);
-        expect(find.byKey(const ValueKey<String>('csv-share-attendance')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('csv-open-attendance-report')), findsOneWidget);
         expect(find.byKey(const ValueKey<String>('csv-month')), findsOneWidget);
       },
     );

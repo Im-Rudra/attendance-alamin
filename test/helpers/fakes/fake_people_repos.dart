@@ -86,9 +86,21 @@ class FakeStudentsRepository with _FakeBase implements StudentsRepository {
   /// `today` used by [rejoin]; defaults to 2026-11-20.
   LocalDate today = const LocalDate(2026, 11, 20);
 
-  /// The "back from" date and waive choice of the last [rejoin].
+  /// The "back from" date, waive choice, chosen enrolments and new batch of
+  /// the last [rejoin].
   LocalDate? rejoinedOn;
   bool? rejoinWaived;
+  Set<String>? rejoinEnrollmentIds;
+  String? rejoinNewBatchId;
+
+  /// Impact per student for [deleteImpact]; falls back to [impact].
+  final Map<String, DeleteImpact> impactById = {};
+
+  /// Students removed by [softDelete], for [restore].
+  final Map<String, (Student, Uint8List?)> deleted = {};
+
+  /// Ids passed to [restore], in order.
+  final List<String> restored = [];
 
   Student? _find(String id) {
     for (final s in students) {
@@ -212,12 +224,18 @@ class FakeStudentsRepository with _FakeBase implements StudentsRepository {
   }
 
   @override
-  Future<int> rejoin(String id, {required bool waiveGap, LocalDate? on}) async {
+  Future<int> rejoin(String id,
+      {required bool waiveGap,
+      LocalDate? on,
+      Set<String>? enrollmentIds,
+      String? newBatchId}) async {
     _write();
     final s = _find(id);
     if (s == null || s.status != StudentStatus.left) return 0;
     rejoinedOn = on ?? today;
     rejoinWaived = waiveGap;
+    rejoinEnrollmentIds = enrollmentIds;
+    rejoinNewBatchId = newBatchId;
     _replace(_copy(s, status: StudentStatus.active, clearLeft: true));
     final left = s.leftDate;
     if (left == null) return 0;
@@ -245,13 +263,29 @@ class FakeStudentsRepository with _FakeBase implements StudentsRepository {
   }
 
   @override
-  Future<DeleteImpact> deleteImpact(String id) async => impact;
+  Future<DeleteImpact> deleteImpact(String id) async => impactById[id] ?? impact;
 
   @override
   Future<void> softDelete(String id) async {
     _write();
+    final s = _find(id);
+    if (s != null) deleted[id] = (s, photos[id]);
     students.removeWhere((s) => s.id == id);
     photos.remove(id);
+    _changed();
+  }
+
+  @override
+  Future<void> restore(List<String> ids) async {
+    _write();
+    for (final id in ids) {
+      final gone = deleted.remove(id);
+      if (gone == null) continue;
+      restored.add(id);
+      students.add(gone.$1);
+      final photo = gone.$2;
+      if (photo != null) photos[id] = photo;
+    }
     _changed();
   }
 }

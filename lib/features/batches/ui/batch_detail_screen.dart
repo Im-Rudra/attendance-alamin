@@ -2,6 +2,8 @@
 // শিক্ষার্থী · হাজিরা · বেতন · সময়সূচি. The last three tabs belong to other
 // features and are reached through their entry files.
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +34,7 @@ import 'package:attendance_alamin/features/batches/widgets/batch_overview.dart';
 import 'package:attendance_alamin/features/batches/widgets/batch_students_tab.dart';
 import 'package:attendance_alamin/features/batches/widgets/delete_batch.dart';
 import 'package:attendance_alamin/features/dues/dues_entry.dart';
+import 'package:attendance_alamin/features/extras/extras_entry.dart';
 import 'package:attendance_alamin/features/extras/ui/bulk_add_screen.dart';
 import 'package:attendance_alamin/features/schedule/schedule_entry.dart';
 import 'package:attendance_alamin/features/students/students_entry.dart';
@@ -60,6 +63,16 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
             label: l10n.batchBulkAdd,
             onTap: () => showBulkAddPanel(context, batchId: widget.batchId),
           ),
+        BhorMenuItem(
+          key: const Key('batch-export-attendance'),
+          icon: BhorIcons.notes,
+          label: l10n.extraAttRepMenu,
+          onTap: () => unawaited(runAttendanceReport(
+            context,
+            month: ref.read(todayProvider).yearMonth,
+            batchId: widget.batchId,
+          )),
+        ),
         if (b.archived)
           BhorMenuItem(
             icon: BhorIcons.archive,

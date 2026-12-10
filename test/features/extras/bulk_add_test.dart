@@ -26,6 +26,15 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+/// A taller phone: the "Enrol in" picker sits above the fields, so the
+/// "just added" list starts below a 640 px screen.
+Future<void> _tall(WidgetTester tester) async {
+  if (tester.view.physicalSize.width < 600) {
+    tester.view.physicalSize = Size(tester.view.physicalSize.width, 1400);
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> _saveWithEnter(WidgetTester tester) async {
   await tester.testTextInput.receiveAction(TextInputAction.done);
   await _settle(tester);
@@ -50,6 +59,7 @@ void main() {
     () => const BulkAddScreen(batchId: kBatPhysA),
     overrides: () => seedFakes().overrides,
     verify: (WidgetTester tester) async {
+      await _tall(tester);
       for (final String n in <String>['আয়েশা', 'বিলাল', 'চন্দ্রা']) {
         await tester.enterText(find.byKey(_name), n);
         await tester.pump();
@@ -68,6 +78,7 @@ void main() {
   testWidgets('Save & next creates and enrols, then clears the form', (WidgetTester tester) async {
     final SeededFakes f = seedFakes();
     await pumpApp(tester, const BulkAddScreen(batchId: kBatPhysA), overrides: f.overrides);
+    await _tall(tester);
     final int before = f.students.students.length;
 
     await tester.enterText(find.byKey(_name), '  আয়েশা খাতুন ');
@@ -140,6 +151,7 @@ void main() {
   testWidgets('"remove the last one" takes back the newest student', (WidgetTester tester) async {
     final SeededFakes f = seedFakes();
     await pumpApp(tester, const BulkAddScreen(batchId: kBatPhysA), overrides: f.overrides);
+    await _tall(tester);
     final int before = f.students.students.length;
     await tester.enterText(find.byKey(_name), 'ভুল নাম');
     await tester.pump();
