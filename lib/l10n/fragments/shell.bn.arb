@@ -52,6 +52,18 @@
   "@shellStartupErrorBody": {
     "description": "Body of the start-up database error screen."
   },
+  "shellStartupDataSafe": "আপনার আগের তথ্য মুছে যায়নি, যেমন ছিল তেমনই আছে। সমস্যা থেকে গেলে বিস্তারিত কপি করে নির্মাতাকে পাঠান।",
+  "@shellStartupDataSafe": {
+    "description": "Start-up error screen: reassures that the existing data file was not changed (e.g. a failed database upgrade) and asks to send the details."
+  },
+  "shellStartupCopyDetails": "বিস্তারিত কপি করুন",
+  "@shellStartupCopyDetails": {
+    "description": "Start-up error screen: button that copies the technical error text to send to the developer."
+  },
+  "shellStartupDetailsCopied": "কপি হয়েছে",
+  "@shellStartupDetailsCopied": {
+    "description": "Start-up error screen: the copy button's label after copying."
+  },
   "shellNumberCopied": "{phone} নম্বরটি কপি হয়েছে",
   "@shellNumberCopied": {
     "description": "Snackbar after a phone number was copied (no dialer on this device).",

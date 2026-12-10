@@ -122,11 +122,17 @@ class DriftAttendanceRepository implements AttendanceRepository {
   // ----------------------------------------------------------------- writes
 
   /// Live, not archived batch (roll call on an archived batch is read-only).
-  Future<void> _requireOpenBatch(String batchId) async {
+  /// An admission batch (schema v3) takes no marks, only "class held".
+  Future<void> _requireOpenBatch(String batchId,
+      {required bool withMarks}) async {
     final b = await requireBatch(_db, batchId);
     if (b.archivedAt != null) {
       throw const ValidationException(ErrorCodes.batchArchived,
           field: 'batchId');
+    }
+    if (withMarks && BatchKind.parse(b.kind) == BatchKind.admission) {
+      throw const ValidationException(ErrorCodes.admissionBatch,
+          field: 'statuses');
     }
   }
 
@@ -256,7 +262,7 @@ class DriftAttendanceRepository implements AttendanceRepository {
       note: trimOrNull(note),
     );
     await _db.transaction(() async {
-      await _requireOpenBatch(o.batchId);
+      await _requireOpenBatch(o.batchId, withMarks: statuses.isNotEmpty);
       await _requireSlot(o.slotId);
       await _requireException(o.exceptionId);
       await _requireStudents(statuses.keys);
@@ -277,11 +283,12 @@ class DriftAttendanceRepository implements AttendanceRepository {
     required int startMin,
     required int endMin,
     required Map<String, AttendanceStatus> statuses,
+    ExtraType extraType = ExtraType.extra,
   }) async {
     checkTimes(startMin, endMin);
     _checkNotFuture(date);
     return _db.transaction(() async {
-      await _requireOpenBatch(batchId);
+      await _requireOpenBatch(batchId, withMarks: statuses.isNotEmpty);
       await _requireStudents(statuses.keys);
       final occ = await _addExtra(
           batchId: batchId, date: date, startMin: startMin, endMin: endMin);
@@ -290,6 +297,14 @@ class DriftAttendanceRepository implements AttendanceRepository {
         RegularOccRef() => null,
       };
       await _requireException(exceptionId);
+      if (exceptionId != null && extraType != ExtraType.extra) {
+        // AddExtraClass has no type: label the new class here (same
+        // transaction).
+        await (_db.update(_db.scheduleExceptions)
+              ..where((t) => t.id.equals(exceptionId)))
+            .write(ScheduleExceptionsCompanion(
+                extraType: Value(extraType.code)));
+      }
       final session = AttendanceSession(
         id: Ids.sessionForOcc(occ),
         occ: occ,

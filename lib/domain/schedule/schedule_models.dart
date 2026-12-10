@@ -47,6 +47,7 @@ class Occurrence {
     this.originalDate,
     this.originalStartMin,
     this.originalEndMin,
+    this.extraType,
   });
 
   final String occ;
@@ -61,6 +62,13 @@ class Occurrence {
   final int? originalStartMin;
   final int? originalEndMin;
 
+  /// Schema v3: [ExtraType.makeup] for a make-up class; null for a plain
+  /// extra class and for every other kind (so v2-era values compare equal).
+  final ExtraType? extraType;
+
+  /// A make-up class (schema v3 label of an extra class).
+  bool get isMakeup => extraType == ExtraType.makeup;
+
   @override
   bool operator ==(Object other) =>
       other is Occurrence &&
@@ -74,16 +82,21 @@ class Occurrence {
       other.exceptionId == exceptionId &&
       other.originalDate == originalDate &&
       other.originalStartMin == originalStartMin &&
-      other.originalEndMin == originalEndMin;
+      other.originalEndMin == originalEndMin &&
+      other.extraType == extraType;
 
   @override
   int get hashCode => Object.hash(occ, batchId, date, startMin, endMin, kind,
-      slotId, exceptionId, originalDate, originalStartMin, originalEndMin);
+      slotId, exceptionId, originalDate, originalStartMin, originalEndMin,
+      extraType);
 
   @override
   String toString() => 'Occurrence($occ, $date $startMin-$endMin)';
 }
 
+/// A class that does not happen. [date] / times are where it would have
+/// been: the regular slot, or the new date and times of a rescheduled class
+/// that was then cancelled by a holiday ([originalDate] is then set).
 class CancelledOccurrence {
   const CancelledOccurrence({
     required this.occ,
@@ -93,6 +106,10 @@ class CancelledOccurrence {
     required this.endMin,
     required this.exceptionId,
     this.note,
+    this.reason,
+    this.reasonText,
+    this.holidayId,
+    this.originalDate,
   });
 
   final String occ;
@@ -103,6 +120,18 @@ class CancelledOccurrence {
   final String exceptionId;
   final String? note;
 
+  /// Schema v3: who / what cancelled it; null for cancels from before v3.
+  final CancelReason? reason;
+
+  /// The teacher's words for [CancelReason.other].
+  final String? reasonText;
+
+  /// The stored holiday that cancelled it, if any.
+  final String? holidayId;
+
+  /// Set only for a cancelled reschedule: the regular date it was moved from.
+  final LocalDate? originalDate;
+
   @override
   bool operator ==(Object other) =>
       other is CancelledOccurrence &&
@@ -112,11 +141,15 @@ class CancelledOccurrence {
       other.startMin == startMin &&
       other.endMin == endMin &&
       other.exceptionId == exceptionId &&
-      other.note == note;
+      other.note == note &&
+      other.reason == reason &&
+      other.reasonText == reasonText &&
+      other.holidayId == holidayId &&
+      other.originalDate == originalDate;
 
   @override
-  int get hashCode =>
-      Object.hash(occ, batchId, date, startMin, endMin, exceptionId, note);
+  int get hashCode => Object.hash(occ, batchId, date, startMin, endMin,
+      exceptionId, note, reason, reasonText, holidayId, originalDate);
 }
 
 /// A regular class that was rescheduled away from [originalDate].

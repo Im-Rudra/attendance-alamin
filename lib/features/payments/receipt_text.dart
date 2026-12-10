@@ -22,10 +22,14 @@ class ReceiptFacts {
     required this.remaining,
     this.roll,
     this.guardianPhone,
+    this.institution,
   });
 
   final String studentName;
   final String? roll;
+
+  /// The student's school / college (schema v3); null / blank when unknown.
+  final String? institution;
 
   /// The guardian's phone, printed on the slip; null / blank when unknown.
   final String? guardianPhone;
@@ -65,11 +69,14 @@ Set<YearMonth> partialMonthsOf(List<Payment> rows, EnrollmentDues? dues) {
 
 /// The receipt message for [facts] from [template] (Product 5). Placeholders:
 /// center, student, id, batch, months, amount, method, date, remaining_line,
-/// receipt_no (schema v2 slip number, digits in the app language).
+/// receipt_no (schema v2 slip number, digits in the app language),
+/// institution and guardian_phone (schema v3; phone digits in the app
+/// language).
 /// An empty center, id or receipt number removes its surrounding
 /// " — {center}" / " ({id})" / " ({receipt_no})" / " #{receipt_no}" /
 /// " নং {receipt_no}" so the
-/// message never shows empty brackets.
+/// message never shows empty brackets; an empty institution or guardian
+/// phone removes " ({x})", ", {x}" or " — {x}" around it.
 String renderReceiptText({
   required ReceiptFacts facts,
   required String template,
@@ -92,6 +99,18 @@ String renderReceiptText({
         .replaceAll(' #{receipt_no}', '')
         .replaceAll(' নং {receipt_no}', '');
   }
+  final String institution = (facts.institution ?? '').trim();
+  final String guardianPhone = (facts.guardianPhone ?? '').trim();
+  for (final (String key, String value) in <(String, String)>[
+    ('institution', institution),
+    ('guardian_phone', guardianPhone),
+  ]) {
+    if (value.isNotEmpty) continue;
+    text = text
+        .replaceAll(' ({$key})', '')
+        .replaceAll(', {$key}', '')
+        .replaceAll(' — {$key}', '');
+  }
   final String remainingLine =
       facts.remaining > 0 ? l10n.payReceiptRemaining(fmt.money(facts.remaining)) : l10n.payReceiptAllPaid;
   final String filled = fillTemplate(text, <String, String>{
@@ -105,6 +124,8 @@ String renderReceiptText({
     'date': fmt.date(paidOn),
     'remaining_line': remainingLine,
     'receipt_no': fmt.digits(receiptNo),
+    'institution': institution,
+    'guardian_phone': fmt.digits(guardianPhone),
   });
   return filled;
 }

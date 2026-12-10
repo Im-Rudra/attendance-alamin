@@ -1,5 +1,7 @@
 import 'package:attendance_alamin/data/infra_providers.dart';
+import 'package:attendance_alamin/data/repositories/admission_repository.dart';
 import 'package:attendance_alamin/data/repositories/attendance_repository.dart';
+import 'package:attendance_alamin/data/repositories/drift/admission_repository_drift.dart';
 import 'package:attendance_alamin/data/repositories/drift/attendance_repository_drift.dart';
 import 'package:attendance_alamin/data/repositories/drift/enrollments_repository_drift.dart';
 import 'package:attendance_alamin/data/repositories/drift/other_income_repository_drift.dart';
@@ -42,3 +44,9 @@ final otherIncomeRepositoryProvider = Provider<OtherIncomeRepository>((ref) =>
 /// transaction).
 final addExtraClassProvider = Provider<AddExtraClass>(
     (ref) => ref.watch(scheduleRepositoryProvider).addExtra);
+
+/// Admission batches (schema v3): "class held" marks and the month summary.
+final admissionRepositoryProvider = Provider<AdmissionRepository>((ref) =>
+    DriftAdmissionRepository(ref.watch(appDatabaseProvider),
+        attendance: ref.watch(attendanceRepositoryProvider),
+        center: ref.watch(centerTimeProvider)));

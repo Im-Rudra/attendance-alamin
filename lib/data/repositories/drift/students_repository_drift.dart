@@ -75,6 +75,15 @@ class DriftStudentsRepository implements StudentsRepository {
   }
 
   @override
+  Stream<List<String>> watchInstitutions() =>
+      _live().watch().map((rows) => distinctInstitutions(
+          <String?>[for (final r in rows) r.institution]));
+
+  @override
+  Future<List<String>> institutions() async => distinctInstitutions(
+      <String?>[for (final r in await _live().get()) r.institution]);
+
+  @override
   Future<String> nextRoll() async {
     final rows = await _live().get();
     var max = 0;
@@ -105,6 +114,12 @@ class DriftStudentsRepository implements StudentsRepository {
       }
     }
     final roll = trimOrNull(d.roll);
+    final String? institution =
+        trimOrNull(d.institution)?.replaceAll(RegExp(r'\s+'), ' ');
+    if (institution != null && institution.length > kMaxInstitutionLength) {
+      throw const ValidationException(ErrorCodes.nameTooLong,
+          field: 'institution');
+    }
     return StudentsCompanion(
       name: Value(name),
       roll: Value(roll == null ? null : AppFormat.toAsciiDigits(roll)),
@@ -113,6 +128,7 @@ class DriftStudentsRepository implements StudentsRepository {
       guardianPhone: Value(guardianPhone),
       admissionDate: Value(d.admissionDate.toIso()),
       notes: Value(trimOrNull(d.notes)),
+      institution: Value(institution),
     );
   }
 
@@ -265,6 +281,7 @@ class DriftStudentsRepository implements StudentsRepository {
       throw const ValidationException(ErrorCodes.batchArchived,
           field: 'newBatchId');
     }
+    requireNotAdmission(batch, field: 'newBatchId');
     final open = await (_db.select(_db.enrollments)
           ..where((t) =>
               t.studentId.equals(studentId) &

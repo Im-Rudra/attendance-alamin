@@ -42,7 +42,9 @@ abstract interface class AttendanceRepository {
   /// Upserts the session and one mark per entry of [statuses] (marks of
   /// students no longer listed are tombstoned) in one transaction.
   /// [removeCancel] also tombstones the occurrence's cancel exception.
-  /// Throws `rollCallFutureDate`, `batchArchived`, `slotTimeInvalid`.
+  /// Throws `rollCallFutureDate`, `batchArchived`, `slotTimeInvalid`, and
+  /// `admissionBatch` for marks on an admission batch (schema v3: those have
+  /// no students; use `AdmissionRepository.markHeld`).
   Future<void> saveRollCall({
     required Occurrence occurrence,
     required Map<String, AttendanceStatus> statuses,
@@ -53,12 +55,14 @@ abstract interface class AttendanceRepository {
   /// Roll call where the batch has no class: creates the extra class through
   /// [AddExtraClass] (clash-checked; a clash throws and nothing is written),
   /// then the session and marks, all in one transaction. Returns the occ.
+  /// [extraType] (schema v3) labels the new class extra or make-up.
   Future<String> saveAdHocRollCall({
     required String batchId,
     required LocalDate date,
     required int startMin,
     required int endMin,
     required Map<String, AttendanceStatus> statuses,
+    ExtraType extraType = ExtraType.extra,
   });
 
   /// "ক্লাস হয়নি": tombstones the session and its marks.

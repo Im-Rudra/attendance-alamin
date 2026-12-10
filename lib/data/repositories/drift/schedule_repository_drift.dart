@@ -8,6 +8,7 @@ import 'package:attendance_alamin/data/db/app_database.dart';
 import 'package:attendance_alamin/data/db/db_queries.dart';
 import 'package:attendance_alamin/data/db/mappers.dart';
 import 'package:attendance_alamin/data/db/sync_stamper.dart';
+import 'package:attendance_alamin/data/repositories/drift/holiday_apply.dart';
 import 'package:attendance_alamin/data/repositories/drift/slot_replace_plan.dart';
 import 'package:attendance_alamin/data/repositories/drift/structure_store.dart';
 import 'package:attendance_alamin/data/repositories/schedule_repository.dart';
@@ -87,6 +88,7 @@ class DriftScheduleRepository implements ScheduleRepository {
           endMin: ne,
           kind: OccurrenceKind.extra,
           exceptionId: ex.id,
+          extraType: ex.extraType == ExtraType.makeup ? ExtraType.makeup : null,
         ),
       );
     }
@@ -110,11 +112,31 @@ class DriftScheduleRepository implements ScheduleRepository {
           batch: bs.batch, subjectName: bs.subjectName, occurrence: regular);
     }
     if (ex.kind == ExceptionKind.cancel) {
+      final cnd = ex.newDate;
+      final cns = ex.newStartMin;
+      final cne = ex.newEndMin;
       return OccurrenceInfo(
         batch: bs.batch,
         subjectName: bs.subjectName,
-        occurrence: regular,
+        occurrence: (cnd == null || cns == null || cne == null)
+            ? regular
+            : Occurrence(
+                occ: occ,
+                batchId: bs.batch.id,
+                date: cnd,
+                startMin: cns,
+                endMin: cne,
+                kind: OccurrenceKind.rescheduled,
+                slotId: slot.id,
+                exceptionId: ex.id,
+                originalDate: od,
+                originalStartMin: slot.startMin,
+                originalEndMin: slot.endMin,
+              ),
         cancelled: true,
+        cancelReason: ex.reason,
+        cancelReasonText: ex.reasonText,
+        holidayId: ex.holidayId,
       );
     }
     final nd = ex.newDate;
@@ -148,6 +170,8 @@ class DriftScheduleRepository implements ScheduleRepository {
   @override
   Future<SlotCheckResult> checkSlots(String? batchId, List<SlotDraft> slots,
       {required LocalDate from}) async {
+    // No weekly days (an admission batch, schema v3) can clash with nothing.
+    if (slots.isEmpty) return const SlotCheckResult();
     StructureStore.checkSlotDrafts(slots);
     final all = await _store.loadSchedules();
     final today = _store.today();
@@ -226,9 +250,13 @@ class DriftScheduleRepository implements ScheduleRepository {
   @override
   Future<void> replaceSlots(String batchId, List<SlotDraft> slots,
       {required LocalDate from}) async {
-    StructureStore.checkSlotDrafts(slots);
     await _db.transaction(() async {
-      await _store.requireLiveBatch(batchId);
+      final batchRow = await _store.requireLiveBatch(batchId);
+      // Admission batches (schema v3) may drop every weekly day.
+      if (BatchKind.parse(batchRow.kind) != BatchKind.admission ||
+          slots.isNotEmpty) {
+        StructureStore.checkSlotDrafts(slots);
+      }
       final all = await _store.loadSchedules();
       final current = _batchOrThrow(all, batchId);
       final plan = planSlotReplace(
@@ -259,6 +287,8 @@ class DriftScheduleRepository implements ScheduleRepository {
             await _store.tombstoneException(exceptionId);
         }
       }
+      // New weekly days inside a stored holiday are off on those days too.
+      await applyHolidaysToBatch(_store, batchId);
     });
   }
 
@@ -318,6 +348,7 @@ class DriftScheduleRepository implements ScheduleRepository {
     required int startMin,
     required int endMin,
     String? note,
+    ExtraType extraType = ExtraType.extra,
   }) async {
     StructureStore.checkTimes(startMin, endMin);
     return _db.transaction(() async {
@@ -346,8 +377,31 @@ class DriftScheduleRepository implements ScheduleRepository {
         newStartMin: startMin,
         newEndMin: endMin,
         note: StructureStore.cleanNote(note),
+        extraType: extraType,
       ));
       return occ;
+    });
+  }
+
+  @override
+  Future<void> setExtraType(String occ, ExtraType extraType) async {
+    await _db.transaction(() async {
+      final loc = _locate(occ, await _store.loadSchedules());
+      final ex = loc?.exception;
+      if (loc == null || !loc.isExtra || ex == null) {
+        throw NotFoundException(ErrorCodes.notFound, detail: occ);
+      }
+      if (ex.extraType == extraType) return;
+      await _store.putException(ScheduleException(
+        id: ex.id,
+        batchId: ex.batchId,
+        kind: ExceptionKind.extra,
+        newDate: ex.newDate,
+        newStartMin: ex.newStartMin,
+        newEndMin: ex.newEndMin,
+        note: ex.note,
+        extraType: extraType,
+      ));
     });
   }
 
@@ -365,7 +419,8 @@ class DriftScheduleRepository implements ScheduleRepository {
   // ------------------------------------------------------------ cancel / move
 
   @override
-  Future<void> cancel(String occ, {String? note}) async {
+  Future<void> cancel(String occ,
+      {String? note, CancelReason? reason, String? reasonText}) async {
     await _db.transaction(() async {
       final loc = _locate(occ, await _store.loadSchedules());
       if (loc == null) {
@@ -388,6 +443,8 @@ class DriftScheduleRepository implements ScheduleRepository {
         slotId: slot.id,
         originalDate: od,
         note: StructureStore.cleanNote(note),
+        reason: reason,
+        reasonText: StructureStore.cleanNote(reasonText),
       ));
     });
   }
@@ -431,6 +488,7 @@ class DriftScheduleRepository implements ScheduleRepository {
           newStartMin: startMin,
           newEndMin: endMin,
           note: loc.exception?.note,
+          extraType: loc.exception?.extraType ?? ExtraType.extra,
         ));
         await _store.moveSession(session, newDate, startMin, endMin);
         return;

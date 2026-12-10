@@ -152,5 +152,7 @@
   "setTextSizeXLarge": "Extra large",
   "setTextSizePreview": "12 students present today, 3 absent.",
   "setTextSizeKeys": "On the keyboard: Ctrl + = bigger, Ctrl + − smaller, Ctrl + 0 normal.",
-  "setPhReceiptNo": "Receipt no."
+  "setPhReceiptNo": "Receipt no.",
+  "setPhInstitution": "School / college",
+  "setPhGuardianPhone": "Guardian's phone"
 }

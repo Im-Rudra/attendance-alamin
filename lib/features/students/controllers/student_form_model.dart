@@ -23,8 +23,10 @@ class StudentFormModel extends ChangeNotifier {
     String guardianName = '',
     String roll = '',
     String notes = '',
+    String institution = '',
     this.hadPhoto = false,
   })  : name = TextEditingController(text: name),
+        institution = TextEditingController(text: institution),
         phone = TextEditingController(text: phone),
         guardianPhone = TextEditingController(text: guardianPhone),
         guardianName = TextEditingController(text: guardianName),
@@ -41,6 +43,7 @@ class StudentFormModel extends ChangeNotifier {
         guardianName: s.guardianName ?? '',
         roll: s.roll ?? '',
         notes: s.notes ?? '',
+        institution: s.institution ?? '',
         hadPhoto: s.hasPhoto,
       );
 
@@ -50,6 +53,10 @@ class StudentFormModel extends ChangeNotifier {
   final TextEditingController guardianName;
   final TextEditingController roll;
   final TextEditingController notes;
+
+  /// School / college (schema v3). Kept even while no field shows it, so an
+  /// edit never clears a stored institution.
+  final TextEditingController institution;
   LocalDate admissionDate;
 
   /// A photo already stored for this student (edit).
@@ -68,6 +75,7 @@ class StudentFormModel extends ChangeNotifier {
         guardianName.text,
         roll.text,
         notes.text,
+        institution.text,
         admissionDate,
         photoChanged,
       ].join('\u0001');
@@ -85,6 +93,7 @@ class StudentFormModel extends ChangeNotifier {
         guardianName,
         roll,
         notes,
+        institution,
       ]);
 
   /// Field name -> message of the last [validate].
@@ -142,6 +151,7 @@ class StudentFormModel extends ChangeNotifier {
       guardianName: _blankToNull(guardianName.text),
       guardianPhone: guardianPhoneV,
       notes: _blankToNull(notes.text),
+      institution: _blankToNull(institution.text),
     );
   }
 
@@ -158,6 +168,7 @@ class StudentFormModel extends ChangeNotifier {
     guardianName.dispose();
     roll.dispose();
     notes.dispose();
+    institution.dispose();
     super.dispose();
   }
 }

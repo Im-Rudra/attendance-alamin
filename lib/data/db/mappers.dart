@@ -20,6 +20,7 @@ import 'package:attendance_alamin/domain/models/batch.dart';
 import 'package:attendance_alamin/domain/models/enrollment.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/fee_period.dart';
+import 'package:attendance_alamin/domain/models/holiday.dart';
 import 'package:attendance_alamin/domain/models/other_income.dart';
 import 'package:attendance_alamin/domain/models/payment.dart';
 import 'package:attendance_alamin/domain/models/place.dart';
@@ -67,6 +68,8 @@ Batch batchFromRow(BatchRow r, CenterTime c) {
     notes: r.notes,
     kind: BatchKind.parse(r.kind),
     placeId: r.placeId,
+    payType: AdmissionPayType.parse(r.payType),
+    perClassRate: r.perClassRate,
   );
 }
 
@@ -99,6 +102,22 @@ ScheduleException exceptionFromRow(ExceptionRow r) => ScheduleException(
       newStartMin: r.newStartMin,
       newEndMin: r.newEndMin,
       note: r.note,
+      reason: CancelReason.parse(r.reason),
+      reasonText: r.reasonText,
+      extraType: ExtraType.parse(r.extraType),
+      holidayId: r.holidayId,
+    );
+
+/// [batchIds] = the live `holiday_batches` rows of the holiday.
+Holiday holidayFromRow(HolidayRow r, {Set<String> batchIds = const <String>{}}) =>
+    Holiday(
+      id: r.id,
+      start: LocalDate.parse(r.startDate),
+      end: LocalDate.parse(r.endDate),
+      reason: r.reason,
+      scope: HolidayScope.parse(r.scope),
+      batchIds: batchIds,
+      createdAtMs: r.createdAt,
     );
 
 FeePeriod feeFromRow(BatchFeeRow r) =>
@@ -120,6 +139,7 @@ Student studentFromRow(StudentRow r) => Student(
       leftDate: _dateOrNull(r.leftDate),
       notes: r.notes,
       hasPhoto: r.hasPhoto,
+      institution: r.institution,
     );
 
 Enrollment enrollmentFromRow(EnrollmentRow r) => Enrollment(
@@ -207,6 +227,8 @@ BatchesCompanion batchToCompanion(Batch b, CenterTime c) {
     notes: Value(b.notes),
     kind: Value(b.kind.code),
     placeId: Value(b.placeId),
+    payType: Value(b.payType?.code),
+    perClassRate: Value(b.perClassRate),
   );
 }
 
@@ -240,6 +262,19 @@ ScheduleExceptionsCompanion exceptionToCompanion(ScheduleException e) =>
       newStartMin: Value(e.newStartMin),
       newEndMin: Value(e.newEndMin),
       note: Value(e.note),
+      reason: Value(e.reason?.code),
+      reasonText: Value(e.reasonText),
+      extraType: Value(e.extraType.code),
+      holidayId: Value(e.holidayId),
+    );
+
+/// Content columns of a holiday row (`holiday_batches` are written apart).
+HolidaysCompanion holidayToCompanion(Holiday h) => HolidaysCompanion(
+      id: Value(h.id),
+      startDate: Value(h.start.toIso()),
+      endDate: Value(h.end.toIso()),
+      reason: Value(h.reason),
+      scope: Value(h.scope.code),
     );
 
 /// id = `Ids.batchFee(batchId, f.effective)`. A batch fee always has an
@@ -279,6 +314,7 @@ StudentsCompanion studentToCompanion(Student s) => StudentsCompanion(
       leftDate: Value(s.leftDate?.toIso()),
       notes: Value(s.notes),
       hasPhoto: Value(s.hasPhoto),
+      institution: Value(s.institution),
     );
 
 EnrollmentsCompanion enrollmentToCompanion(Enrollment e) =>

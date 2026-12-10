@@ -63,6 +63,8 @@ String errorTextForCode(AppLocalizations l10n, String code) {
       return l10n.errImportMissingParent;
     case ErrorCodes.storageFailed:
       return l10n.errStorageFailed;
+    case ErrorCodes.admissionBatch:
+      return l10n.errAdmissionBatch;
     default:
       return l10n.errUnknown;
   }

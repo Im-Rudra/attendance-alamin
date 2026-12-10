@@ -203,6 +203,8 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
         'date' => l10n.setPhDate,
         'remaining_line' => l10n.setPhRemainingLine,
         'receipt_no' => l10n.setPhReceiptNo,
+        'institution' => l10n.setPhInstitution,
+        'guardian_phone' => l10n.setPhGuardianPhone,
         _ => name,
       };
 

@@ -11,6 +11,7 @@ import 'package:attendance_alamin/core/validation/validators.dart';
 import 'package:attendance_alamin/data/db/app_database.dart';
 import 'package:attendance_alamin/data/db/mappers.dart';
 import 'package:attendance_alamin/data/db/sync_stamper.dart';
+import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/payment.dart';
 import 'package:attendance_alamin/domain/models/student.dart';
 import 'package:drift/drift.dart' hide Batch;
@@ -187,6 +188,13 @@ Future<BatchRow> requireBatch(AppDatabase db, String id) async {
       .getSingleOrNull();
   if (row == null) throw notFound('batch $id');
   return row;
+}
+
+/// Admission batches (schema v3) have no students: throws `admissionBatch`.
+void requireNotAdmission(BatchRow batch, {required String field}) {
+  if (BatchKind.parse(batch.kind) == BatchKind.admission) {
+    throw ValidationException(ErrorCodes.admissionBatch, field: field);
+  }
 }
 
 /// Writes (or revives) the waiver row of ([e], [month]): id

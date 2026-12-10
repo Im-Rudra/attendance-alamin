@@ -12,6 +12,7 @@ import 'package:attendance_alamin/data/db/app_database.dart';
 import 'package:attendance_alamin/data/db/mappers.dart';
 import 'package:attendance_alamin/data/db/sync_stamper.dart';
 import 'package:attendance_alamin/data/repositories/batches_repository.dart';
+import 'package:attendance_alamin/data/repositories/drift/holiday_apply.dart';
 import 'package:attendance_alamin/data/repositories/drift/places_repository_drift.dart'
     show requirePlace;
 import 'package:attendance_alamin/data/repositories/drift/structure_store.dart';
@@ -50,6 +51,7 @@ Future<void> cascadeDeleteBatch(StructureStore s, String batchId) async {
   await s.tombstoneWhere(db.scheduleExceptions, 'batch_id', [batchId]);
   await s.tombstoneWhere(db.batchSlots, 'batch_id', [batchId]);
   await s.tombstoneWhere(db.batchFees, 'batch_id', [batchId]);
+  await s.tombstoneWhere(db.holidayBatches, 'batch_id', [batchId]);
   final row = await (db.select(db.batches)
         ..where((t) => t.id.equals(batchId) & t.deletedAt.isNull()))
       .getSingleOrNull();
@@ -128,7 +130,12 @@ class DriftBatchesRepository implements BatchesRepository {
     final name = Validators.name(draft.name);
     StructureStore.checkAmount(draft.monthlyFee);
     _checkLead(draft.reminderLeadMin);
-    StructureStore.checkSlotDrafts(draft.slots);
+    final bool admission = draft.kind == BatchKind.admission;
+    // Admission batches (schema v3) may have no weekly days.
+    if (!admission || draft.slots.isNotEmpty) {
+      StructureStore.checkSlotDrafts(draft.slots);
+    }
+    final pay = _admissionPay(draft.kind, draft.payType, draft.perClassRate);
     final notes = StructureStore.cleanNote(draft.notes);
 
     return _db.transaction(() async {
@@ -175,6 +182,8 @@ class DriftBatchesRepository implements BatchesRepository {
           sortOrder: sortOrder,
           kind: draft.kind,
           placeId: placeId,
+          payType: pay.payType,
+          perClassRate: pay.rate,
         ),
         subjectName: subject.name,
         slots: slots,
@@ -201,6 +210,8 @@ class DriftBatchesRepository implements BatchesRepository {
             notes: Value(notes),
             kind: Value(draft.kind.code),
             placeId: Value(placeId),
+            payType: Value(pay.payType?.code),
+            perClassRate: Value(pay.rate),
             createdAt: Value(now),
             updatedAt: Value(now),
             deviceId: Value(_stamper.deviceId),
@@ -210,6 +221,8 @@ class DriftBatchesRepository implements BatchesRepository {
       for (final s in slots) {
         await _store.insertSlot(s);
       }
+      // A batch created inside a stored holiday is off on those days too.
+      await applyHolidaysToBatch(_store, id);
       await _db.into(_db.localMeta).insertOnConflictUpdate(LocalMetaCompanion(
             metaKey: Value(SettingKeys.lastBillingType.id),
             metaValue:
@@ -267,6 +280,45 @@ class DriftBatchesRepository implements BatchesRepository {
       if (old.placeId == placeId) return;
       await _store.updateBatch(old, BatchesCompanion(placeId: Value(placeId)));
     });
+  }
+
+  @override
+  Future<void> setAdmissionPay(String id,
+      {required AdmissionPayType payType, int? perClassRate}) async {
+    await _db.transaction(() async {
+      final old = await _store.requireBatch(id);
+      if (BatchKind.parse(old.kind) != BatchKind.admission) {
+        throw const ValidationException(ErrorCodes.admissionBatch,
+            field: 'payType');
+      }
+      final pay = _admissionPay(BatchKind.admission, payType, perClassRate);
+      if (old.payType == pay.payType?.code && old.perClassRate == pay.rate) {
+        return;
+      }
+      await _store.updateBatch(
+        old,
+        BatchesCompanion(
+          payType: Value(pay.payType?.code),
+          perClassRate: Value(pay.rate),
+        ),
+      );
+    });
+  }
+
+  /// Pay columns of a batch of [kind]: null for everything but admission
+  /// batches; an admission batch defaults to monthly; a per-class one needs a
+  /// rate (0..amountMax, `amountInvalid` when missing).
+  static ({AdmissionPayType? payType, int? rate}) _admissionPay(
+      BatchKind kind, AdmissionPayType? payType, int? perClassRate) {
+    if (kind != BatchKind.admission) return (payType: null, rate: null);
+    final type = payType ?? AdmissionPayType.monthly;
+    if (type == AdmissionPayType.monthly) return (payType: type, rate: null);
+    if (perClassRate == null) {
+      throw const ValidationException(ErrorCodes.amountInvalid,
+          field: 'perClassRate');
+    }
+    StructureStore.checkAmount(perClassRate);
+    return (payType: type, rate: perClassRate);
   }
 
   @override
@@ -531,6 +583,8 @@ class DriftBatchesRepository implements BatchesRepository {
       }
       await _store.updateBatch(
           old, const BatchesCompanion(archivedAt: Value<int?>(null)));
+      // Classes from today on fall under any stored holiday again.
+      await applyHolidaysToBatch(_store, id);
 
       final lastGapMonth = reopenOn.yearMonth.addMonths(-1);
       final ended = await (_db.select(_db.enrollments)

@@ -300,7 +300,10 @@ Future<AttendanceReport> loadAttendanceReport({
   final List<Batch> all = await batches.watchAll(includeArchived: true).first;
   final List<Batch> chosen = <Batch>[
     for (final Batch b in all)
-      if (batchId != null ? b.id == batchId : (placeId == null || b.placeId == placeId)) b,
+      // Admission batches (schema v3) have no students to list.
+      if (!b.isAdmission &&
+          (batchId != null ? b.id == batchId : (placeId == null || b.placeId == placeId)))
+        b,
   ]..sort((a, b) => a.sortOrder != b.sortOrder ? a.sortOrder.compareTo(b.sortOrder) : a.name.compareTo(b.name));
   final Map<String, String> placeName = <String, String>{for (final Place p in places) p.id: p.name};
 

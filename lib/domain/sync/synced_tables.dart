@@ -1,5 +1,5 @@
 /// Current drift schema version (also the snapshot `schemaVersion`).
-const kCurrentSchemaVersion = 2;
+const kCurrentSchemaVersion = 3;
 
 /// Every table that travels in a backup snapshot, parents before children.
 const kSyncedTables = <String>[
@@ -9,6 +9,8 @@ const kSyncedTables = <String>[
   'batch_slots',
   'schedule_exceptions',
   'batch_fees',
+  'holidays',
+  'holiday_batches',
   'students',
   'student_photos',
   'enrollments',

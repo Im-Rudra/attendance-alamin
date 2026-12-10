@@ -231,12 +231,16 @@ void main() {
 
   group('synced tables', () {
     test('contract values', () {
-      expect(kCurrentSchemaVersion, 2);
-      expect(kSyncedTables.length, 15);
-      expect(kSyncedTables.toSet().length, 15);
-      expect(kSyncedTables, containsAll(['enrollment_fees', 'other_income', 'settings', 'places']));
+      expect(kCurrentSchemaVersion, 3);
+      expect(kSyncedTables.length, 17);
+      expect(kSyncedTables.toSet().length, 17);
+      expect(kSyncedTables,
+          containsAll(['enrollment_fees', 'other_income', 'settings', 'places', 'holidays', 'holiday_batches']));
       // Parents first: places before the batches that point at them.
       expect(kSyncedTables.indexOf('places'), lessThan(kSyncedTables.indexOf('batches')));
+      // Schema v3: holiday batch lists after both holidays and batches.
+      expect(kSyncedTables.indexOf('holidays'), lessThan(kSyncedTables.indexOf('holiday_batches')));
+      expect(kSyncedTables.indexOf('batches'), lessThan(kSyncedTables.indexOf('holiday_batches')));
       expect(kBlobColumns['student_photos'], {'jpeg'});
       expect(kSyncColumns, {'id', 'created_at', 'updated_at', 'deleted_at', 'device_id', 'rev'});
     });

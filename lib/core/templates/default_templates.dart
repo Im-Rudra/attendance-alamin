@@ -8,7 +8,9 @@ import 'package:attendance_alamin/core/format/lang.dart';
 /// Receipt placeholders: `{center}` `{student}` `{id}` `{batch}` `{months}`
 /// `{amount}` `{method}` `{date}` `{remaining_line}` `{receipt_no}` (slip
 /// number, schema v2; in the default titles: "রসিদ নং 2026-0007 — centre").
-/// A receipt without a number drops it (see `renderReceiptText`).
+/// A receipt without a number drops it (see `renderReceiptText`). Schema v3
+/// adds `{institution}` and `{guardian_phone}` for the teacher's own
+/// templates; the defaults do not use them.
 abstract final class DefaultTemplates {
   static const reminderBn = 'সম্মানিত অভিভাবক,\n'
       '{student}-এর {batch} ব্যাচের {months} মাসের বেতন মোট ৳{amount} এখনো বাকি আছে। '

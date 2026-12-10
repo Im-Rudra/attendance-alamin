@@ -42,6 +42,8 @@ class BatchDraft {
     this.notes,
     this.kind = BatchKind.batch,
     this.placeId,
+    this.payType,
+    this.perClassRate,
   });
 
   /// `kNoSubjectId` (domain/models/subject.dart) = a tuition without subject.
@@ -61,6 +63,14 @@ class BatchDraft {
   /// The place; null = the default place (`kDefaultPlaceId`).
   final String? placeId;
 
+  /// Admission batches (schema v3): how they are paid. Required for
+  /// [BatchKind.admission] (null reads as monthly), ignored for other kinds.
+  /// Monthly pay uses [monthlyFee]; per class uses [perClassRate].
+  final AdmissionPayType? payType;
+
+  /// Admission batches paid per class: taka per class held.
+  final int? perClassRate;
+
   @override
   bool operator ==(Object other) =>
       other is BatchDraft &&
@@ -74,11 +84,14 @@ class BatchDraft {
       other.slotsFrom == slotsFrom &&
       other.notes == notes &&
       other.kind == kind &&
-      other.placeId == placeId;
+      other.placeId == placeId &&
+      other.payType == payType &&
+      other.perClassRate == perClassRate;
 
   @override
   int get hashCode => Object.hash(subjectId, name, billingType, reminderLeadMin,
-      monthlyFee, feeFrom, Object.hashAll(slots), slotsFrom, notes, kind, placeId);
+      monthlyFee, feeFrom, Object.hashAll(slots), slotsFrom, notes, kind, placeId,
+      payType, perClassRate);
 }
 
 class StudentDraft {
@@ -90,6 +103,7 @@ class StudentDraft {
     this.guardianName,
     this.guardianPhone,
     this.notes,
+    this.institution,
   });
 
   final String name;
@@ -100,6 +114,9 @@ class StudentDraft {
   final LocalDate admissionDate;
   final String? notes;
 
+  /// School / college (schema v3); trimmed, blank = none.
+  final String? institution;
+
   @override
   bool operator ==(Object other) =>
       other is StudentDraft &&
@@ -109,11 +126,12 @@ class StudentDraft {
       other.guardianName == guardianName &&
       other.guardianPhone == guardianPhone &&
       other.admissionDate == admissionDate &&
-      other.notes == notes;
+      other.notes == notes &&
+      other.institution == institution;
 
   @override
-  int get hashCode => Object.hash(
-      name, roll, phone, guardianName, guardianPhone, admissionDate, notes);
+  int get hashCode => Object.hash(name, roll, phone, guardianName,
+      guardianPhone, admissionDate, notes, institution);
 }
 
 /// Part of a payment placed on one billing month.

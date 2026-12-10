@@ -100,6 +100,10 @@
   "@errStorageFailed": {
     "description": "Storage write failed."
   },
+  "errAdmissionBatch": "অ্যাডমিশন ব্যাচে ছাত্র-ছাত্রী, হাজিরা বা বেতন রাখা হয় না",
+  "@errAdmissionBatch": {
+    "description": "Students, attendance marks or fees on an admission batch (schema v3), or an admission-only change on another batch."
+  },
   "errUnknown": "কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন",
   "@errUnknown": {
     "description": "Fallback for any unexpected error."

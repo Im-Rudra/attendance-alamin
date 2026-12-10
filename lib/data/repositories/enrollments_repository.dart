@@ -20,7 +20,8 @@ abstract interface class EnrollmentsRepository {
 
   /// New enrollment; [feeOverride] is stored effective from [startMonth].
   /// Throws `duplicateOpenEnrollment` when the student already has an open
-  /// enrollment in the batch, `batchArchived` for an archived batch.
+  /// enrollment in the batch, `batchArchived` for an archived batch,
+  /// `admissionBatch` for an admission batch (schema v3: no students).
   Future<String> enroll({
     required String studentId,
     required String batchId,

@@ -699,5 +699,13 @@
   "setPhReceiptNo": "রসিদ নম্বর",
   "@setPhReceiptNo": {
     "description": "Receipt template editor: chip of the {receipt_no} variable (slip number like 2026-0007)."
+  },
+  "setPhInstitution": "শিক্ষাপ্রতিষ্ঠান",
+  "@setPhInstitution": {
+    "description": "Receipt template editor: chip of the {institution} variable (the student's school or college)."
+  },
+  "setPhGuardianPhone": "অভিভাবকের ফোন",
+  "@setPhGuardianPhone": {
+    "description": "Receipt template editor: chip of the {guardian_phone} variable."
   }
 }

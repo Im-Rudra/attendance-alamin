@@ -82,10 +82,12 @@ class EngineScheduleRepository extends FakeScheduleRepository {
     required int startMin,
     required int endMin,
     String? note,
+    ExtraType extraType = ExtraType.extra,
   }) async {
     final SlotCheckResult r = _check(batchId, date, startMin, endMin, null);
     if (!r.ok) throw ScheduleClashException(r);
-    return super.addExtra(batchId: batchId, date: date, startMin: startMin, endMin: endMin, note: note);
+    return super.addExtra(
+        batchId: batchId, date: date, startMin: startMin, endMin: endMin, note: note, extraType: extraType);
   }
 
   @override

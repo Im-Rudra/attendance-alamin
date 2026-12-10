@@ -177,6 +177,10 @@ SlotPlan planSlotReplace({
           newStartMin: e.newStartMin,
           newEndMin: e.newEndMin,
           note: e.note,
+          reason: e.reason,
+          reasonText: e.reasonText,
+          extraType: e.extraType,
+          holidayId: e.holidayId,
         );
         ops
           ..add(TombstoneExceptionOp(e.id))

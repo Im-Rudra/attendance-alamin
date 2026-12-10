@@ -69,6 +69,7 @@ class DriftEnrollmentsRepository implements EnrollmentsRepository {
         throw const ValidationException(ErrorCodes.batchArchived,
             field: 'batchId');
       }
+      requireNotAdmission(batch, field: 'batchId');
       final open = await (_db.select(_db.enrollments)
             ..where((t) =>
                 t.studentId.equals(studentId) &

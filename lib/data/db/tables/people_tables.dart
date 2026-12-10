@@ -20,6 +20,9 @@ class Students extends Table with SyncColumns {
   /// INTEGER 0/1 (drift adds `CHECK (has_photo IN (0, 1))`).
   BoolColumn get hasPhoto => boolean().withDefault(const Constant(false))();
 
+  /// Schema v3: school / college (teacher feedback 11/14).
+  TextColumn get institution => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 

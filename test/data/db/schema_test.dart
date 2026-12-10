@@ -33,6 +33,8 @@ const _expectedIndexes = {
   'idx_payments_receipt': 'payments',
   'idx_other_income_paid_on': 'other_income',
   'idx_other_income_student': 'other_income',
+  'idx_holidays_start': 'holidays',
+  'idx_holiday_batches_holiday': 'holiday_batches',
 };
 
 void main() {
@@ -202,6 +204,9 @@ void main() {
       'batch_id': 'batches',
     });
     expect(await fks('other_income'), {'student_id': 'students'});
+    expect(await fks('holidays'), <String, String>{});
+    expect(await fks('holiday_batches'),
+        {'holiday_id': 'holidays', 'batch_id': 'batches'});
   });
 
   group('web storage report', () {
