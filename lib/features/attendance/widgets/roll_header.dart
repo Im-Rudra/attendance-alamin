@@ -372,6 +372,7 @@ class RollShortcutList extends StatelessWidget {
       l10n.rollKeyStatus,
       l10n.rollKeyDigits,
       l10n.rollKeySave,
+      l10n.rollKeySaveNext,
       l10n.rollKeyDay,
     ];
     return Padding(
