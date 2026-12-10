@@ -10,10 +10,13 @@ import 'package:attendance_alamin/app/providers/app_prefs_providers.dart';
 import 'package:attendance_alamin/app/providers/text_size.dart';
 import 'package:attendance_alamin/app/routes.dart';
 import 'package:attendance_alamin/core/format/lang.dart';
+import 'package:attendance_alamin/core/time/clock.dart';
+import 'package:attendance_alamin/data/infra_providers.dart';
 import 'package:attendance_alamin/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fakes/fake_settings_repos.dart';
 import '../../helpers/fixtures.dart';
+import '../../helpers/pump_app.dart' show at;
 
 const Size kPhone = Size(360, 640);
 const Size kDesktop = Size(1280, 800);
@@ -41,6 +44,7 @@ Future<ShellHarness> pumpShell(
   TextSizeLevel textSize = TextSizeLevel.normal,
   FakeSettingsRepository? settings,
   FakeLocalMetaRepository? meta,
+  FixedClock? clock,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -68,6 +72,9 @@ Future<ShellHarness> pumpShell(
       retry: (int _, Object __) => null,
       overrides: [
         ...seed.overrides,
+        // Pin "now" to the seed's today (kToday, 2026-11-21) so the shell tests
+        // don't depend on the real date.
+        clockProvider.overrideWithValue(clock ?? at('2026-11-21', '10:00')),
         initialPrefsProvider.overrideWithValue(AppPrefs(
           lang: lang,
           themeMode: themeMode,
