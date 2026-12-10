@@ -280,6 +280,9 @@ class _HolidayFormState extends ConsumerState<HolidayForm> {
     final l10n = context.l10n;
     final fmt = context.fmt;
     final BhorThemeData th = context.bhor;
+    // Keep the schedules listened: _refresh reads schedulesProvider.future, which
+    // only completes while something watches it (same as the roll call screen).
+    ref.watch(schedulesProvider);
     _syncDirty();
 
     final bool rangeOk = _rangeOk;

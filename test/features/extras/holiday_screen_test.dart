@@ -4,13 +4,11 @@
 // menu's "Holiday for this batch".
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:attendance_alamin/app/ds/ds.dart';
 import 'package:attendance_alamin/core/ids/ids.dart';
 import 'package:attendance_alamin/core/time/local_date.dart';
-import 'package:attendance_alamin/data/repositories/place_providers.dart';
 import 'package:attendance_alamin/domain/models/batch.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/holiday.dart';
@@ -22,7 +20,6 @@ import 'package:attendance_alamin/features/batches/ui/batch_detail_screen.dart';
 import 'package:attendance_alamin/features/extras/ui/holiday_screen.dart';
 import 'package:attendance_alamin/l10n/generated/app_localizations.dart';
 
-import '../../helpers/fakes/fake_places_repo.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 
@@ -131,8 +128,9 @@ void main() {
       await _tall(tester);
       await _settle(tester);
 
-      expect(find.text(bn.extraHolUpcoming), findsOneWidget);
-      expect(find.text(bn.extraHolPast), findsOneWidget);
+      // Section headers are "title · count" (BhorSectionHeader, one Text.rich).
+      expect(find.textContaining(bn.extraHolUpcoming), findsOneWidget);
+      expect(find.textContaining(bn.extraHolPast), findsOneWidget);
       expect(find.text('ঈদের ছুটি'), findsOneWidget);
       expect(find.text('পরীক্ষা'), findsOneWidget);
       final double upY = tester.getTopLeft(find.byKey(ValueKey<String>('holiday-$up'))).dy;
@@ -148,9 +146,12 @@ void main() {
   });
 
   group('add', () {
-    Future<SeededFakes> open(WidgetTester tester, {List<Override> extra = const <Override>[], bool two = false}) async {
+    Future<SeededFakes> open(WidgetTester tester, {bool two = false}) async {
       final SeededFakes f = _world(secondPlace: two);
-      await pumpApp(tester, const HolidayScreen(), overrides: <Override>[...f.overrides, ...extra]);
+      // A second centre goes into the seeded places fake (overriding the
+      // provider again would be a double override).
+      if (two) f.places.places.add(const Place(id: _place2, name: 'নতুন সেন্টার', sortOrder: 1));
+      await pumpApp(tester, const HolidayScreen(), overrides: f.overrides);
       await _tall(tester);
       await _tap(tester, 'holiday-add');
       return f;
@@ -234,11 +235,7 @@ void main() {
     });
 
     testWidgets('with two centres the list is grouped by centre, select all per group', (WidgetTester tester) async {
-      final FakePlacesRepository places = FakePlacesRepository(places: <Place>[
-        const Place(id: kDefaultPlaceId, name: 'আলামিন কোচিং', sortOrder: 0),
-        const Place(id: _place2, name: 'নতুন সেন্টার', sortOrder: 1),
-      ]);
-      final SeededFakes f = await open(tester, two: true, extra: <Override>[placesRepositoryProvider.overrideWithValue(places)]);
+      final SeededFakes f = await open(tester, two: true);
       await _tap(tester, 'holiday-applies-pick');
       expect(find.text('আলামিন কোচিং'), findsOneWidget);
       expect(find.text('নতুন সেন্টার'), findsOneWidget);

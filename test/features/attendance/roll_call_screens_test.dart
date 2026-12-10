@@ -372,6 +372,10 @@ void _expectCounts(String a, String b, String c, [String? d]) {
 
     await tester.tap(find.widgetWithText(BhorChip, '6:00–7:00 PM'));
     await tester.pumpAndSettle();
+    // An extra class shows the Extra / Make-up card above the roster (v1.1
+    // item 2), so the row may sit under the sticky bar on a phone.
+    await tester.ensureVisible(find.text('রহিম উদ্দিন'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('রহিম উদ্দিন'));
     await tester.pump();
     await tester.tap(find.text('Save attendance (3)'));
