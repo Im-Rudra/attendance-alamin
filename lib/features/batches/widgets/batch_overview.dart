@@ -35,8 +35,13 @@ class BatchesOverview extends ConsumerWidget {
     final List<SubjectGroup> groups = ref.watch(batchGroupsProvider).value ?? const <SubjectGroup>[];
     final List<BatchCardData> all = <BatchCardData>[for (final SubjectGroup s in groups) ...s.batches];
     final int students = all.fold(0, (int a, BatchCardData b) => a + b.studentCount);
+    // Admission batches have no students or dues: not in the dues list.
+    final List<BatchCardData> billed = <BatchCardData>[
+      for (final BatchCardData b in all)
+        if (!b.batch.isAdmission) b,
+    ];
     int due = 0;
-    for (final BatchCardData b in all) {
+    for (final BatchCardData b in billed) {
       due += ref.watch(batchDuesProvider(b.batch.id)).value?.total ?? 0;
     }
     final int classes = ref.watch(dayPlanProvider(today)).value?.classes.length ?? 0;
@@ -65,20 +70,20 @@ class BatchesOverview extends ConsumerWidget {
                   ),
                 ],
               ),
-              if (all.isNotEmpty) ...<Widget>[
+              if (billed.isNotEmpty) ...<Widget>[
                 const SizedBox(height: BhorSpace.s16),
                 BhorSectionHeader(title: l10n.batchOverviewDuesByBatch),
                 BhorCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: <Widget>[
-                      for (int i = 0; i < all.length; i++)
+                      for (int i = 0; i < billed.length; i++)
                         BhorListRow(
-                          title: batchLabel(l10n, all[i].subjectName, all[i].batch.name),
-                          subtitle: l10n.studentCountText(all[i].studentCount, fmt.number(all[i].studentCount)),
-                          divider: i != all.length - 1,
-                          onTap: () => openPath(context, Routes.batch(all[i].batch.id)),
-                          trailing: _DuesOrClear(batchId: all[i].batch.id),
+                          title: batchLabel(l10n, billed[i].subjectName, billed[i].batch.name),
+                          subtitle: l10n.studentCountText(billed[i].studentCount, fmt.number(billed[i].studentCount)),
+                          divider: i != billed.length - 1,
+                          onTap: () => openPath(context, Routes.batch(billed[i].batch.id)),
+                          trailing: _DuesOrClear(batchId: billed[i].batch.id),
                         ),
                     ],
                   ),

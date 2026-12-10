@@ -822,5 +822,203 @@
         "type": "String"
       }
     }
+  },
+  "batchAdmNew": "নতুন ভর্তি ব্যাচ",
+  "@batchAdmNew": {
+    "description": "Menu item / title of the form that makes an admission batch (the teacher's own classes at a coaching centre)."
+  },
+  "batchAdmEditTitle": "ভর্তি ব্যাচ সম্পাদনা",
+  "@batchAdmEditTitle": {
+    "description": "Title of the edit form of an admission batch."
+  },
+  "batchAdmGroup": "ভর্তি ব্যাচ",
+  "@batchAdmGroup": {
+    "description": "Group header on the Batches page above the admission batch cards."
+  },
+  "batchAdmTag": "ভর্তি",
+  "@batchAdmTag": {
+    "description": "Small tag on an admission batch (cards, detail header)."
+  },
+  "batchAdmNameHint": "যেমন: মেডিকেল ভর্তি (সকাল)",
+  "@batchAdmNameHint": {
+    "description": "Hint of the name field of an admission batch."
+  },
+  "batchAdmNameTaken": "এই নামে আরেকটি ভর্তি ব্যাচ আছে",
+  "@batchAdmNameTaken": {
+    "description": "Inline error and save reason: the name is used by another admission batch."
+  },
+  "batchAdmPayTitle": "টাকা কীভাবে পান",
+  "@batchAdmPayTitle": {
+    "description": "Heading of the pay section of the admission batch form."
+  },
+  "batchAdmPayPerClass": "প্রতি ক্লাস",
+  "@batchAdmPayPerClass": {
+    "description": "Pay type segment: paid for each class held."
+  },
+  "batchAdmPayMonthly": "মাসিক",
+  "@batchAdmPayMonthly": {
+    "description": "Pay type segment: a fixed amount every month."
+  },
+  "batchAdmRateLabel": "প্রতি ক্লাসে টাকা",
+  "@batchAdmRateLabel": {
+    "description": "Amount field label when paid per class."
+  },
+  "batchAdmMonthlyLabel": "মাসে টাকা",
+  "@batchAdmMonthlyLabel": {
+    "description": "Amount field label when paid monthly."
+  },
+  "batchAdmRateHelp": "যতগুলো ক্লাস হবে, ততবার এই টাকা যোগ হবে",
+  "@batchAdmRateHelp": {
+    "description": "Helper under the per-class amount."
+  },
+  "batchAdmMonthlyHelp": "ক্লাস যতগুলোই হোক, মাসে এই টাকা",
+  "@batchAdmMonthlyHelp": {
+    "description": "Helper under the monthly amount, and a note in the month summary."
+  },
+  "batchAdmReasonAmount": "টাকার পরিমাণ লিখুন",
+  "@batchAdmReasonAmount": {
+    "description": "Save reason: the pay amount is missing or not a number."
+  },
+  "batchAdmNoFixedDays": "নির্দিষ্ট বার নেই",
+  "@batchAdmNoFixedDays": {
+    "description": "Switch in the admission batch form: the classes have no weekly days."
+  },
+  "batchAdmNoFixedDaysHelp": "যেদিন ক্লাস হবে, সেদিন \"ক্লাস হয়েছে\" যোগ করবেন",
+  "@batchAdmNoFixedDaysHelp": {
+    "description": "Helper under the No fixed days switch."
+  },
+  "batchAdmReasonSlots": "বার ও সময় দিন, অথবা \"নির্দিষ্ট বার নেই\" চালু করুন",
+  "@batchAdmReasonSlots": {
+    "description": "Save reason of the admission form when no weekly slot is given."
+  },
+  "batchAdmPerClass": "{amount} / ক্লাস",
+  "@batchAdmPerClass": {
+    "description": "Pay of a per-class admission batch. amount is pre-formatted money.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "৳৫০০"
+      }
+    }
+  },
+  "batchAdmMonthTitle": "মাসের হিসাব",
+  "@batchAdmMonthTitle": {
+    "description": "Heading of the month card on the admission batch detail."
+  },
+  "batchAdmClassesHeld": "ক্লাস হয়েছে",
+  "@batchAdmClassesHeld": {
+    "description": "Stat label: number of classes held in the month."
+  },
+  "batchAdmEarned": "আয়",
+  "@batchAdmEarned": {
+    "description": "Stat label: money earned in the month."
+  },
+  "batchAdmNoHeld": "এই মাসে এখনো কোনো ক্লাস যোগ হয়নি",
+  "@batchAdmNoHeld": {
+    "description": "Empty line of the held classes list."
+  },
+  "batchAdmAddHeld": "ক্লাস হয়েছে যোগ করুন",
+  "@batchAdmAddHeld": {
+    "description": "Button and panel title: record a class that took place."
+  },
+  "batchAdmDateLabel": "তারিখ",
+  "@batchAdmDateLabel": {
+    "description": "Date field of the Add class held panel."
+  },
+  "batchAdmStartLabel": "শুরু",
+  "@batchAdmStartLabel": {
+    "description": "Start time field of the Add class held panel."
+  },
+  "batchAdmEndLabel": "শেষ",
+  "@batchAdmEndLabel": {
+    "description": "End time field of the Add class held panel."
+  },
+  "batchAdmNoteLabel": "নোট (ঐচ্ছিক)",
+  "@batchAdmNoteLabel": {
+    "description": "Note field of the Add class held panel."
+  },
+  "batchAdmBadTime": "শেষের সময় শুরুর পরে হতে হবে",
+  "@batchAdmBadTime": {
+    "description": "Error / save reason: end time not after start time."
+  },
+  "batchAdmAlreadyHeld": "এই ক্লাসটি আগেই যোগ করা আছে",
+  "@batchAdmAlreadyHeld": {
+    "description": "Toast: the class at that date and time is already marked held."
+  },
+  "batchAdmHeldToast": "ক্লাস যোগ হয়েছে",
+  "@batchAdmHeldToast": {
+    "description": "Toast after adding a class held."
+  },
+  "batchAdmUnmark": "ক্লাস হয়নি",
+  "@batchAdmUnmark": {
+    "description": "Menu item on a held class: take the held mark back."
+  },
+  "batchAdmRemoveClass": "ক্লাসটি মুছে দিন",
+  "@batchAdmRemoveClass": {
+    "description": "Menu item on an added (extra) class: un-count and delete it."
+  },
+  "batchAdmUnmarkedToast": "ক্লাসটি হিসাব থেকে বাদ গেছে",
+  "@batchAdmUnmarkedToast": {
+    "description": "Toast after un-marking a held class."
+  },
+  "batchAdmClassMenu": "ক্লাসের অপশন",
+  "@batchAdmClassMenu": {
+    "description": "Accessibility label of the menu button on a held class row."
+  },
+  "batchAdmClassCount": "{count}টি ক্লাস",
+  "@batchAdmClassCount": {
+    "description": "Number of classes held. count is pre-formatted.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "১২"
+      }
+    }
+  },
+  "batchAdmClassCountOne": "{count}টি ক্লাস",
+  "@batchAdmClassCountOne": {
+    "description": "Singular form of batchAdmClassCount (count = 1).",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "1"
+      }
+    }
+  },
+  "batchAdmEarningsTitle": "ভর্তি ক্লাস",
+  "@batchAdmEarningsTitle": {
+    "description": "Heading of the admission earnings card on Fees > Collected."
+  },
+  "batchAdmEarningsHint": "আপনার নিজের ক্লাসের আয়, শিক্ষার্থীর বেতন নয়",
+  "@batchAdmEarningsHint": {
+    "description": "Hint under the admission earnings card heading."
+  },
+  "batchAdmEarningsLine": "{classes} · {amount}",
+  "@batchAdmEarningsLine": {
+    "description": "Admission earnings line: class count and money, both pre-formatted.",
+    "placeholders": {
+      "classes": {
+        "type": "String",
+        "example": "১২টি ক্লাস"
+      },
+      "amount": {
+        "type": "String",
+        "example": "৳৬,০০০"
+      }
+    }
+  },
+  "batchAdmDeleteBody": "এর {sessions}টি ক্লাসের হিসাবও মুছে যাবে। এটা ফেরানো যাবে না।",
+  "@batchAdmDeleteBody": {
+    "description": "Delete confirmation body of an admission batch. sessions is pre-formatted.",
+    "placeholders": {
+      "sessions": {
+        "type": "String",
+        "example": "১২"
+      }
+    }
+  },
+  "batchAdmArchiveBody": "সব হিসাব যেমন আছে তেমনই থাকবে। ব্যাচটি তালিকা ও রুটিন থেকে সরে যাবে; চাইলে যেকোনো সময় আবার চালু করতে পারবেন।",
+  "@batchAdmArchiveBody": {
+    "description": "Finish dialog body of an admission batch (no fee month)."
   }
 }

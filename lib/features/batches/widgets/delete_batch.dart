@@ -24,8 +24,10 @@ Future<bool> confirmDeleteBatch(BuildContext context, {required String batchId})
   final bool ok = await showBhorConfirm(
     context,
     title: l10n.batchDeleteTitle(batch.name),
-    message:
-        '${l10n.batchDeleteBody(fmt.number(impact.students), fmt.number(impact.sessions), fmt.number(impact.payments))}\n\n${l10n.batchDeleteHint}',
+    // An admission batch has no students or payments: only its classes held.
+    message: batch.isAdmission
+        ? '${l10n.batchAdmDeleteBody(fmt.number(impact.sessions))}\n\n${l10n.batchDeleteHint}'
+        : '${l10n.batchDeleteBody(fmt.number(impact.students), fmt.number(impact.sessions), fmt.number(impact.payments))}\n\n${l10n.batchDeleteHint}',
     confirmLabel: l10n.batchDeleteConfirm,
     destructive: true,
   );

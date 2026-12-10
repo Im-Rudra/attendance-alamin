@@ -12,6 +12,7 @@ import 'package:attendance_alamin/app/shell/window_class.dart';
 import 'package:attendance_alamin/domain/models/batch.dart';
 import 'package:attendance_alamin/domain/models/enrollment.dart';
 import 'package:attendance_alamin/domain/models/subject.dart';
+import 'package:attendance_alamin/features/admission/widgets/admission_format.dart';
 import 'package:attendance_alamin/features/batches/batches_entry.dart';
 import 'package:attendance_alamin/features/batches/controllers/batch_providers.dart';
 import 'package:attendance_alamin/features/batches/widgets/batch_format.dart';
@@ -151,7 +152,10 @@ class _ArchivedCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               if (b.isTuition) const PrivateTag(),
-              Text(l10n.studentCountText(row.students, fmt.number(row.students)), style: th.type.label),
+              if (b.isAdmission)
+                const AdmissionTag()
+              else
+                Text(l10n.studentCountText(row.students, fmt.number(row.students)), style: th.type.label),
               if (b.archivedOn != null)
                 Text(
                   l10n.batchArchivedOn(fmt.date(b.archivedOn!)),

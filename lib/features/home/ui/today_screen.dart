@@ -139,6 +139,12 @@ class _NewMenuButton extends StatelessWidget {
                 label: l10n.batchNewTuition,
                 onTap: () => showNewBatchFlow(context, kind: BatchKind.tuition),
               ),
+              BhorMenuItem(
+                key: const ValueKey<String>('today-new-admission'),
+                icon: BhorIcons.calendar,
+                label: l10n.batchAdmNew,
+                onTap: () => showNewBatchFlow(context, kind: BatchKind.admission),
+              ),
             ],
           );
         }
