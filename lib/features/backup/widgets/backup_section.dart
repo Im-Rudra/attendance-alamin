@@ -71,6 +71,13 @@ class BackupSection extends ConsumerWidget {
             value: l10n.setCsvExportValue,
             onTap: () => runCsvExport(context, month: ref.read(todayProvider).yearMonth),
           ),
+          SettingRow(
+            key: const Key('more-attendance-report'),
+            icon: BhorIcons.checkCircle,
+            title: l10n.extraAttRepTitle,
+            value: l10n.extraAttRepHint,
+            onTap: () => runAttendanceReport(context, month: ref.read(todayProvider).yearMonth),
+          ),
           Builder(
             builder: (BuildContext rowContext) => SettingRow(
               key: const Key('more-backup-reminder'),

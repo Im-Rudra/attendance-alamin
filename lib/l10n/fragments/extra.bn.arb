@@ -585,5 +585,61 @@
   "extraColPlace": "জায়গা",
   "@extraColPlace": {
     "description": "CSV column title: the place (coaching centre) of the batch, shown only with 2 or more places."
+  },
+  "extraAttRepTitle": "হাজিরার রিপোর্ট",
+  "@extraAttRepTitle": {
+    "description": "Title of the attendance report sheet and the Settings row."
+  },
+  "extraAttRepMenu": "হাজিরা এক্সপোর্ট",
+  "@extraAttRepMenu": {
+    "description": "Batch menu item that exports this batch's month of attendance."
+  },
+  "extraAttRepHint": "ক্লাসের তারিখ ধরে, এক্সেল বা CSV",
+  "@extraAttRepHint": {
+    "description": "Subtitle of the Attendance report row in the export sheet and in Settings."
+  },
+  "extraAttRepMonth": "মাস",
+  "@extraAttRepMonth": {
+    "description": "Label before the month in the title rows of the report file."
+  },
+  "extraAttRepPercent": "উপস্থিতি %",
+  "@extraAttRepPercent": {
+    "description": "Report column: percent of classes attended (present or late)."
+  },
+  "extraAttRepAttendedRow": "উপস্থিত (দেরিসহ)",
+  "@extraAttRepAttendedRow": {
+    "description": "Last row of the report: students present or late in each class."
+  },
+  "extraAttRepBatchLabel": "ব্যাচ / টিউশন",
+  "@extraAttRepBatchLabel": {
+    "description": "Label of the batch select of the attendance report."
+  },
+  "extraAttRepAllPlaces": "সব জায়গা",
+  "@extraAttRepAllPlaces": {
+    "description": "Option: every place (coaching centre) in the attendance report."
+  },
+  "extraAttRepAllBatches": "সব ব্যাচ ও টিউশন",
+  "@extraAttRepAllBatches": {
+    "description": "Option: every batch and tuition (one sheet each)."
+  },
+  "extraAttRepAllInPlace": "এই জায়গার সবগুলো",
+  "@extraAttRepAllInPlace": {
+    "description": "Option: every batch and tuition of the chosen place."
+  },
+  "extraAttRepExcel": "এক্সেল (.xlsx)",
+  "@extraAttRepExcel": {
+    "description": "Format choice: Excel workbook."
+  },
+  "extraAttRepCsv": "CSV",
+  "@extraAttRepCsv": {
+    "description": "Format choice: CSV text file."
+  },
+  "extraAttRepEmpty": "এই মাসে এখানে কোনো ক্লাসের হাজিরা নেওয়া হয়নি",
+  "@extraAttRepEmpty": {
+    "description": "Toast when the chosen batches have no class in the month."
+  },
+  "extraAttRepNote": "প্রতি ব্যাচের আলাদা পাতা; উপরে তারিখ, নিচে মোট ও শতকরা হার।",
+  "@extraAttRepNote": {
+    "description": "Note under the attendance report options."
   }
 }

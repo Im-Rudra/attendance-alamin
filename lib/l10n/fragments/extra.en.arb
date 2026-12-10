@@ -108,5 +108,19 @@
   "extraImportReadFailed": "The file could not be read",
   "extraImportNoteSamePhone": "Same guardian phone",
   "extraImportNoteSameName": "Another student has this name",
-  "extraColPlace": "Place"
+  "extraColPlace": "Place",
+  "extraAttRepTitle": "Attendance report",
+  "extraAttRepMenu": "Export attendance",
+  "extraAttRepHint": "By class date, Excel or CSV",
+  "extraAttRepMonth": "Month",
+  "extraAttRepPercent": "Attended %",
+  "extraAttRepAttendedRow": "Present (incl. late)",
+  "extraAttRepBatchLabel": "Batch / tuition",
+  "extraAttRepAllPlaces": "All places",
+  "extraAttRepAllBatches": "All batches and tuitions",
+  "extraAttRepAllInPlace": "All in this place",
+  "extraAttRepExcel": "Excel (.xlsx)",
+  "extraAttRepCsv": "CSV",
+  "extraAttRepEmpty": "No attendance was taken here this month",
+  "extraAttRepNote": "One sheet per batch: dates across, totals and the percentage at the end."
 }
