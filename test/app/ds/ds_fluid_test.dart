@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:attendance_alamin/app/ds/ds.dart';
+import 'package:attendance_alamin/app/theme/brand_logo.dart';
 import 'package:attendance_alamin/app/widgets/effects_mode.dart';
 import 'package:attendance_alamin/core/format/lang.dart';
 import 'package:attendance_alamin/l10n/generated/app_localizations.dart';
@@ -307,8 +308,9 @@ void main() {
       final AnimatedPositioned side = tester.widget<AnimatedPositioned>(
           find.descendant(of: find.byType(BhorSidebar), matching: find.byType(AnimatedPositioned)));
       expect(side.top, BhorSidebar.itemHeight + BhorSidebar.itemGap);
-      // Brand mark: the first grapheme of the brand.
-      expect(find.text('হা'), findsOneWidget);
+      // Brand mark: the app logo (painted), no letter.
+      expect(find.descendant(of: find.byType(BhorBrandMark), matching: find.byType(BrandLogo)), findsOneWidget);
+      expect(find.text('হা'), findsNothing);
       expectClean(tester);
     });
 
