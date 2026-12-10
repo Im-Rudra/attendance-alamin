@@ -970,6 +970,7 @@ class _RollEditorState extends ConsumerState<RollEditor> {
       primary: barPrimary,
       secondary: barSecondary,
       sideBySide: savedNow && hasNext,
+      reason: !savedNow && onSave == null ? reason : null,
     );
 
     final Widget stateLine = _StateLine(saved: c.saved, saving: c.saving);

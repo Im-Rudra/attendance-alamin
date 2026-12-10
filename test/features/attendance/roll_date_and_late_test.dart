@@ -110,6 +110,8 @@ void main() {
       expect(find.text('1 joined after this date'), findsOneWidget);
       expect(find.text('নীলা বেগম'), findsNothing);
 
+      await tester.ensureVisible(find.text('Show'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Show'));
       await tester.pumpAndSettle();
       expect(find.text('নীলা বেগম'), findsOneWidget);
@@ -130,6 +132,8 @@ void main() {
       final SeededFakes f = seedFakes();
       await _open(tester, RollCallScreen(occ: physOcc('2026-11-07')), f);
 
+      await tester.ensureVisible(find.text('Show'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Show'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add to this day'));
@@ -149,6 +153,8 @@ void main() {
       final SeededFakes f = seedFakes();
       await _open(tester, RollCallScreen(occ: physOcc('2026-11-07')), f);
 
+      await tester.ensureVisible(find.text('Show'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Show'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add to this day'));

@@ -13,6 +13,7 @@ class RollPhoneBar extends StatelessWidget {
     required this.primary,
     this.secondary,
     this.sideBySide = false,
+    this.reason,
   });
 
   /// The main action (a full-width button unless [sideBySide]).
@@ -22,6 +23,9 @@ class RollPhoneBar extends StatelessWidget {
   /// [secondary] left of [primary] in one row; otherwise [secondary] sits
   /// under [primary].
   final bool sideBySide;
+
+  /// Why the main action is disabled, shown under the buttons.
+  final String? reason;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +49,18 @@ class RollPhoneBar extends StatelessWidget {
         children: <Widget>[primary, const SizedBox(height: BhorSpace.s8), second],
       );
     }
+    final String? why = reason;
+    final Widget body = why == null
+        ? content
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              content,
+              const SizedBox(height: BhorSpace.s8),
+              Text(why, textAlign: TextAlign.center, style: b.type.meta),
+            ],
+          );
     return BhorBottomObstruction(
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -55,7 +71,7 @@ class RollPhoneBar extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(BhorSpace.s16, BhorSpace.s12, BhorSpace.s16, BhorSpace.s12),
-            child: content,
+            child: body,
           ),
         ),
       ),
