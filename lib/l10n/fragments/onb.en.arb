@@ -67,5 +67,12 @@
   "onbCoachSemantics": "Tip: roll call button",
   "onbBillingStartNote": "Fees start: this month ({month})",
   "onbBatchTimeName": "{time} batch",
-  "onbAllSet": "All set!"
+  "onbAllSet": "All set!",
+  "onbRescueTitle": "We found your data from {when}",
+  "onbRescueCounts": "{students} students · {batches} batches · {payments} payments",
+  "onbRescueBody": "The app saved this backup by itself earlier. Restore it to carry on where you left off.",
+  "onbRescueRestore": "Restore",
+  "onbRescueRestoring": "Restoring…",
+  "onbRescueFresh": "Start fresh",
+  "onbRescueDone": "Your data is back"
 }

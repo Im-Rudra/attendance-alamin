@@ -81,5 +81,18 @@
   "backupUndo": "Go back to how it was",
   "backupUndone": "Everything is back to how it was",
   "backupOverfilled": "{n} months have more money recorded than the fee. Please review the payments.",
-  "backupSafetyReasonMigration": "Before the app update"
+  "backupSafetyReasonMigration": "Before the app update",
+  "backupAutoTitle": "Automatic backup",
+  "backupAutoOff": "Off",
+  "backupAutoLast": "Last automatic backup: {when}",
+  "backupAutoNever": "No automatic backup yet",
+  "backupAutoFailed": "Automatic backup failed ({when}): {reason}",
+  "backupAutoOpenFolder": "Open backup folder",
+  "backupAutoOpenFailed": "The folder could not be opened",
+  "backupAutoListTitle": "Automatic backups",
+  "backupAutoListBody": "Once a day, when you open the app, a backup file of all your data is saved by itself. The last {n} are kept.",
+  "backupAutoAndroidNote": "These files live in the app's own folder and are removed if the app is uninstalled. So now and then also keep a backup file on Drive or WhatsApp.",
+  "backupAutoListEmpty": "No automatic backups yet. The first one is made shortly after you open the app with some data in it.",
+  "backupAutoSize": "{n} KB",
+  "backupAutoRestore": "Restore"
 }
