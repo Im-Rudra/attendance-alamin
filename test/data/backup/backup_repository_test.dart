@@ -134,6 +134,14 @@ class _Device {
       'note': 'Eid',
     });
     await put('batch_fees', 'f1', {'batch_id': 'b1', 'effective_month': 202611, 'amount': 1000});
+    // Schema v3: a stored holiday with its batch list.
+    await put('holidays', 'h1', {
+      'start_date': '2026-12-01',
+      'end_date': '2026-12-03',
+      'reason': 'Victory Day',
+      'scope': 'custom',
+    });
+    await put('holiday_batches', 'hb1', {'holiday_id': 'h1', 'batch_id': 'b1'});
     await put('students', 'st1', {
       'name': 'Rahim',
       'roll': '01',
@@ -306,7 +314,7 @@ void main() {
       final summary = await w.repo.preview(file);
       expect(summary.entities[SummaryEntity.subjects]!.added, 1); // tombstone s2 invisible
       expect(summary.entities[SummaryEntity.batches]!.added, 1);
-      expect(summary.entities[SummaryEntity.schedule]!.added, 2);
+      expect(summary.entities[SummaryEntity.schedule]!.added, 3); // slot, exception, holiday (+ its batch list)
       expect(summary.entities[SummaryEntity.students]!.added, 1);
       expect(summary.entities[SummaryEntity.enrollments]!.added, 1);
       expect(summary.entities[SummaryEntity.attendance]!.added, 1);
@@ -315,7 +323,7 @@ void main() {
       expect(await w.count('subjects'), 0, reason: 'preview never writes');
 
       final outcome = await w.repo.apply(file, summary);
-      expect(outcome.applied, 15);
+      expect(outcome.applied, 17);
       expect(outcome.safetyCopyId, isNotEmpty);
 
       final dp = await p.dump();

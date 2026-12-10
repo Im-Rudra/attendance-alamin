@@ -46,7 +46,7 @@ void main() {
   test('drift tables are exactly kSyncedTables + local tables', () {
     final db = openMemoryDb();
     final names = db.allTables.map((t) => t.actualTableName).toList();
-    expect(names, hasLength(18));
+    expect(names, hasLength(20));
     expect(names.toSet(), {...kSyncedTables, ..._localTables});
   });
 
