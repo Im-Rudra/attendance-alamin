@@ -465,5 +465,80 @@
   "backupSafetyReasonMigration": "অ্যাপ আপডেটের আগে",
   "@backupSafetyReasonMigration": {
     "description": "Backup screen: reason label of a safety copy the app made before updating its data format."
+  },
+  "backupAutoTitle": "অটো ব্যাকআপ",
+  "@backupAutoTitle": {
+    "description": "Backup settings: switch title of the daily automatic backup."
+  },
+  "backupAutoOff": "বন্ধ আছে",
+  "@backupAutoOff": {
+    "description": "Backup settings: status under the automatic-backup switch when it is off."
+  },
+  "backupAutoLast": "শেষ অটো ব্যাকআপ: {when}",
+  "@backupAutoLast": {
+    "description": "Backup settings: status line. when = date and time text.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "backupAutoNever": "এখনো কোনো অটো ব্যাকআপ হয়নি",
+  "@backupAutoNever": {
+    "description": "Backup settings: status line before the first automatic backup."
+  },
+  "backupAutoFailed": "অটো ব্যাকআপ হয়নি ({when}): {reason}",
+  "@backupAutoFailed": {
+    "description": "Backup settings: status line when the last automatic backup failed. when = date and time; reason = short technical text.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backupAutoOpenFolder": "ব্যাকআপ ফোল্ডার খুলুন",
+  "@backupAutoOpenFolder": {
+    "description": "Backup settings (desktop): row that opens the automatic-backup folder; the folder path is shown under it."
+  },
+  "backupAutoOpenFailed": "ফোল্ডারটি খোলা গেল না",
+  "@backupAutoOpenFailed": {
+    "description": "Toast when the backup folder could not be opened."
+  },
+  "backupAutoListTitle": "অটো ব্যাকআপ ফাইল",
+  "@backupAutoListTitle": {
+    "description": "Backup settings: heading of the list of automatic backup files."
+  },
+  "backupAutoListBody": "অ্যাপ খুললে দিনে একবার নিজে থেকেই সব তথ্যের একটি ব্যাকআপ ফাইল রাখা হয়। শেষ {n}টি ফাইল রাখা থাকে।",
+  "@backupAutoListBody": {
+    "description": "Backup settings: explanation under the automatic-backup list heading. n = number of files kept (pre-formatted).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "backupAutoAndroidNote": "এই ফাইলগুলো অ্যাপের নিজের ফোল্ডারে থাকে, অ্যাপ আনইনস্টল করলে মুছে যায়। তাই মাঝে মাঝে ব্যাকআপ ফাইল Drive বা WhatsApp-এ রেখে দিন।",
+  "@backupAutoAndroidNote": {
+    "description": "Backup settings (Android only): note that automatic backups are removed with the app."
+  },
+  "backupAutoListEmpty": "এখনো কোনো অটো ব্যাকআপ নেই। তথ্য যোগ করার পর অ্যাপ খুললেই প্রথমটি তৈরি হবে।",
+  "@backupAutoListEmpty": {
+    "description": "Backup settings: shown when the automatic-backup folder has no backups."
+  },
+  "backupAutoSize": "{n} KB",
+  "@backupAutoSize": {
+    "description": "Backup settings: size of an automatic backup file. n = kilobytes (pre-formatted).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "backupAutoRestore": "ফিরিয়ে আনুন",
+  "@backupAutoRestore": {
+    "description": "Backup settings: button on an automatic backup row; opens the review of what will change."
   }
 }

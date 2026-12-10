@@ -2,6 +2,8 @@
 // app, with no instructions needed.
 //   1 language (+ theme, optional center name)   2 first subject / batch / times
 //   3 quick-add students                          4 class-reminder priming
+// On the first step, a device without data but with a backup in the backup
+// folder is offered its data back first (rescue card, v1.1 #9).
 // Every step can be left and come back to without losing what was typed; the
 // batch is saved when step 2 is finished and each student is saved the moment
 // "save and add next" is pressed, so nothing typed is ever thrown away.
@@ -37,6 +39,7 @@ import 'package:attendance_alamin/features/onboarding/widgets/context_pane.dart'
 import 'package:attendance_alamin/features/onboarding/widgets/language_step.dart';
 import 'package:attendance_alamin/features/onboarding/widgets/onb_common.dart';
 import 'package:attendance_alamin/features/onboarding/widgets/reminder_step.dart';
+import 'package:attendance_alamin/features/onboarding/widgets/rescue_card.dart';
 import 'package:attendance_alamin/features/onboarding/widgets/students_step.dart';
 import 'package:attendance_alamin/features/reminders/reminders_entry.dart';
 
@@ -83,6 +86,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   bool _busy = false;
   String? _error;
+
+  /// "Start fresh" was chosen on the rescue card (v1.1 #9).
+  bool _rescueDismissed = false;
 
   @override
   void initState() {
@@ -405,7 +411,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _stepBody() {
     switch (_step) {
       case 0:
-        return LanguageStep(center: _center, onSubmit: _afterLanguage);
+        final Widget language = LanguageStep(center: _center, onSubmit: _afterLanguage);
+        if (_rescueDismissed) return language;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            RescueCard(
+              onRestored: () => GoRouter.maybeOf(context)?.go(Routes.today),
+              onFresh: () => setState(() => _rescueDismissed = true),
+            ),
+            language,
+          ],
+        );
       case 1:
         return BatchStep(
           subject: _subject,

@@ -2,7 +2,10 @@
 // Backup) and, on phones, on its own page. A primary card on top (when the last
 // backup was made, plus the "Create backup" primary button), then one card of
 // rows: restore, safety copies, CSV export, the backup reminder and the device
-// name. Safety copies open in a side panel (a sheet on phones).
+// name. The automatic backups (v1.1 #9) sit between the two. Safety copies
+// open in a side panel (a sheet on phones).
+
+import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,8 +21,10 @@ import 'package:attendance_alamin/data/backup/backup_providers.dart';
 import 'package:attendance_alamin/data/backup/backup_repository.dart';
 import 'package:attendance_alamin/data/infra_providers.dart';
 import 'package:attendance_alamin/features/backup/backup_entry.dart';
+import 'package:attendance_alamin/features/backup/controllers/auto_backup.dart';
 import 'package:attendance_alamin/features/backup/controllers/backup_state.dart';
 import 'package:attendance_alamin/features/backup/controllers/backup_text.dart';
+import 'package:attendance_alamin/features/backup/widgets/auto_backup_card.dart';
 import 'package:attendance_alamin/features/extras/extras_entry.dart';
 import 'package:attendance_alamin/features/reminders/reminders_entry.dart';
 import 'package:attendance_alamin/features/settings/controllers/settings_providers.dart';
@@ -48,6 +53,8 @@ class BackupSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const _PrimaryBackupCard(),
+        const SizedBox(height: BhorSpace.s12),
+        const AutoBackupCard(),
         const SizedBox(height: BhorSpace.s12),
         SettingsCard(children: <Widget>[
           SettingRow(
@@ -210,6 +217,7 @@ class _SafetyCopiesListState extends ConsumerState<SafetyCopiesList> {
     setState(() => _restoring = true);
     try {
       await ref.read(backupRepositoryProvider).restoreSafetyCopy(copy.id);
+      unawaited(ref.read(autoBackupServiceProvider).run(force: true));
       if (mounted) {
         requestRemindersReplan(context);
         BhorToast.show(context, message: l10n.backupRestoreDone, tone: BhorTone.ok);

@@ -6,7 +6,8 @@
 //  3. ask the browser to keep our storage (web, fire and forget);
 //  4. preload the device preferences (language, theme, effects, onboarding);
 //  5. pick the first route: onboarding, a notification's roll call, or Today;
-//  6. run the app; on web, run the one-time raster check (UX 4 rule 5).
+//  6. run the app; on web, run the one-time raster check (UX 4 rule 5);
+//  7. a few seconds later, the daily automatic backup (native only, v1.1 #9).
 
 import 'dart:async';
 import 'dart:ui' show FrameTiming, PlatformDispatcher, TimingsCallback;
@@ -26,6 +27,7 @@ import 'package:attendance_alamin/data/db/connection/open_connection.dart';
 import 'package:attendance_alamin/data/db/connection/storage_persist.dart';
 import 'package:attendance_alamin/data/infra_providers.dart';
 import 'package:attendance_alamin/data/repositories/settings_providers.dart';
+import 'package:attendance_alamin/features/backup/backup_entry.dart' show scheduleStartupAutoBackup;
 
 /// How long the first database query may take before we call it a failure.
 const Duration kDatabaseOpenTimeout = Duration(seconds: 30);
@@ -43,6 +45,8 @@ Future<void> bootstrap() async {
   if (container == null) return;
   runApp(UncontrolledProviderScope(container: container, child: const App()));
   if (kIsWeb) _startWebRasterCheck(container);
+  // Daily automatic backup to the backup folder, in the background (v1.1 #9).
+  scheduleStartupAutoBackup(container);
 }
 
 /// Opens everything; returns null after showing the error screen.

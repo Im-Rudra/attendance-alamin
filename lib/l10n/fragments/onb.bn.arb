@@ -322,18 +322,68 @@
   "@onbBillingStartNote": {
     "description": "One-line note under the existing-students form: their first billable month is the current one.",
     "placeholders": {
-      "month": {"type": "String", "example": "নভেম্বর ২০২৬"}
+      "month": {
+        "type": "String",
+        "example": "নভেম্বর ২০২৬"
+      }
     }
   },
   "onbBatchTimeName": "{time}টার ব্যাচ",
   "@onbBatchTimeName": {
     "description": "Default batch name from the first class time, e.g. বিকাল ৪টার ব্যাচ. time is pre-formatted without minutes when on the hour.",
     "placeholders": {
-      "time": {"type": "String", "example": "বিকাল ৪"}
+      "time": {
+        "type": "String",
+        "example": "বিকাল ৪"
+      }
     }
   },
   "onbAllSet": "সব তৈরি!",
   "@onbAllSet": {
     "description": "Success moment label shown for a second when onboarding is finished, before Today opens."
+  },
+  "onbRescueTitle": "আপনার আগের তথ্য পাওয়া গেছে ({when})",
+  "@onbRescueTitle": {
+    "description": "First-run rescue card title. when = date and time of the backup.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "onbRescueCounts": "{students} জন শিক্ষার্থী · {batches}টি ব্যাচ · {payments}টি পেমেন্ট",
+  "@onbRescueCounts": {
+    "description": "First-run rescue card: what the backup holds (pre-formatted numbers).",
+    "placeholders": {
+      "students": {
+        "type": "String"
+      },
+      "batches": {
+        "type": "String"
+      },
+      "payments": {
+        "type": "String"
+      }
+    }
+  },
+  "onbRescueBody": "অ্যাপটি আগে নিজে থেকেই এই ব্যাকআপ রেখেছিল। ফিরিয়ে আনলে যেখানে ছিলেন সেখান থেকেই চালিয়ে যেতে পারবেন।",
+  "@onbRescueBody": {
+    "description": "First-run rescue card body."
+  },
+  "onbRescueRestore": "তথ্য ফিরিয়ে আনুন",
+  "@onbRescueRestore": {
+    "description": "First-run rescue card: primary button."
+  },
+  "onbRescueRestoring": "ফিরিয়ে আনা হচ্ছে…",
+  "@onbRescueRestoring": {
+    "description": "First-run rescue card: primary button while restoring."
+  },
+  "onbRescueFresh": "নতুন করে শুরু করুন",
+  "@onbRescueFresh": {
+    "description": "First-run rescue card: secondary button; hides the card and continues onboarding."
+  },
+  "onbRescueDone": "আপনার তথ্য ফিরে এসেছে",
+  "@onbRescueDone": {
+    "description": "Toast after the first-run rescue restored the data."
   }
 }

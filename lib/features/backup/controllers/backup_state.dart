@@ -18,6 +18,7 @@ import 'package:attendance_alamin/data/repositories/settings_providers.dart';
 import 'package:attendance_alamin/domain/schedule/schedule_models.dart';
 import 'package:attendance_alamin/domain/sync/snapshot_codec.dart';
 import 'package:attendance_alamin/domain/sync/sync_models.dart';
+import 'package:attendance_alamin/features/backup/controllers/auto_backup.dart';
 import 'package:attendance_alamin/features/backup/controllers/backup_text.dart';
 import 'package:attendance_alamin/features/backup/controllers/merge_clashes.dart';
 
@@ -126,7 +127,27 @@ class ImportController extends Notifier<ImportState> {
       return true;
     }
     if (!ref.mounted || bytes == null) return false;
+    await _preview(bytes);
+    return true;
+  }
 
+  /// Reads a backup through [load] (an automatic backup in the backup
+  /// folder), validates it and builds the change summary, like a picked file.
+  Future<void> previewFrom(Future<Uint8List> Function() load) async {
+    state = const ImportState(phase: ImportPhase.loading);
+    Uint8List bytes;
+    try {
+      bytes = await load();
+    } on Object catch (e) {
+      if (!ref.mounted) return;
+      state = ImportState(phase: ImportPhase.failed, errorCode: _codeOf(e, fallback: ErrorCodes.importCorrupt));
+      return;
+    }
+    if (!ref.mounted) return;
+    await _preview(bytes);
+  }
+
+  Future<void> _preview(Uint8List bytes) async {
     state = const ImportState(phase: ImportPhase.loading);
     try {
       final Snapshot snapshot = SnapshotCodec.decode(bytes);
@@ -136,7 +157,7 @@ class ImportController extends Notifier<ImportState> {
         for (final BatchSchedule bs in schedules) bs.batch.id: bs.batch.name,
       };
       final int? lastExport = await _lastExport();
-      if (!ref.mounted) return true;
+      if (!ref.mounted) return;
       int kept = 0;
       for (final EntityChange e in summary.entities.values) {
         kept += e.keptLocal;
@@ -150,13 +171,12 @@ class ImportController extends Notifier<ImportState> {
         older: kept > 0 || (lastExport != null && snapshot.createdAtMs < lastExport),
       );
     } on Object catch (e) {
-      if (!ref.mounted) return true;
+      if (!ref.mounted) return;
       state = ImportState(
         phase: ImportPhase.failed,
         errorCode: _codeOf(e, fallback: ErrorCodes.importCorrupt),
       );
     }
-    return true;
   }
 
   /// Applies the previewed merge (only when it has changes).
@@ -189,6 +209,8 @@ class ImportController extends Notifier<ImportState> {
         overfilled = 0;
       }
       if (!ref.mounted) return;
+      // Keep the restored data in the backup folder too (v1.1 #9).
+      requestAutoBackupAfterRestore(ref);
       state = ImportState(
         phase: ImportPhase.applied,
         changes: summary.totalChanges,
@@ -208,6 +230,7 @@ class ImportController extends Notifier<ImportState> {
     if (s.phase != ImportPhase.applied || s.safetyCopyId.isEmpty) return false;
     try {
       await ref.read(backupRepositoryProvider).restoreSafetyCopy(s.safetyCopyId);
+      requestAutoBackupAfterRestore(ref);
       // The state is cleared when the review closes (backup_entry.dart), so
       // the result does not flash an empty view while the screen leaves.
       return true;
