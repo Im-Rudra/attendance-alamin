@@ -581,5 +581,9 @@
         "example": "x"
       }
     }
+  },
+  "todayHeldPending": "চিহ্ন বাকি",
+  "@todayHeldPending": {
+    "description": "Chip of an admission class on Today that is not marked held yet."
   }
 }

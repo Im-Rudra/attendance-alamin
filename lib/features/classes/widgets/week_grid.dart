@@ -2,7 +2,9 @@
 // the classes (1 h before the earliest, 1 h after the latest), faint 15-minute
 // lines, hour lines, an accent now-line. Cancelled blocks are dashed and struck
 // through, extras carry a "+", moved-in classes a "↻", and a moved class leaves
-// a ghost outline at its old time. Two classes of one batch on a day are two
+// a ghost outline at its old time. A block's time line also names a private
+// tuition, an admission class, a make-up class and why a class was cancelled
+// (v1.1 item 2). Two classes of one batch on a day are two
 // blocks, each with its own time. Keyboard: arrows move between blocks, Enter
 // opens the actions, N starts an extra class, [ and ] change the week.
 
@@ -22,6 +24,7 @@ import 'package:attendance_alamin/app/widgets/dashed_border.dart';
 import 'package:attendance_alamin/app/widgets/state_pill.dart' show ClassState;
 import 'package:attendance_alamin/core/time/local_date.dart';
 import 'package:attendance_alamin/domain/schedule/schedule_models.dart';
+import 'package:attendance_alamin/features/classes/controllers/cancel_reason.dart';
 import 'package:attendance_alamin/features/classes/widgets/class_actions_sheet.dart';
 import 'package:attendance_alamin/features/classes/widgets/extra_class_sheet.dart';
 
@@ -630,8 +633,17 @@ class _ClassBlock extends StatelessWidget {
       if (!cancelled && dc.taken) _mark(BhorIcons.check, fg, iconSize, const Key('week-block-taken')),
     ];
     final String range = fmt.timeRange(dc.startMin, dc.endMin);
-    // A private tuition carries a small "Private" word after its time.
-    final String time = dc.batch.isTuition ? '$range · ${l10n.batchPrivateTag}' : range;
+    // A private tuition carries a small "Private" word after its time; an
+    // admission class "Admission", a make-up class "Make-up", a cancelled
+    // class why it did not happen.
+    final String? why = cancelled ? cancelWhy(l10n, dc.cancelReason, dc.cancelReasonText) : null;
+    final String time = <String>[
+      range,
+      if (dc.batch.isTuition) l10n.batchPrivateTag,
+      if (dc.batch.isAdmission) l10n.clsTagAdmission,
+      if (!cancelled && dc.isMakeup) l10n.clsTagMakeup,
+      ?why,
+    ].join(' · ');
     final int titleLines = height >= 64 ? 2 : 1;
     // A tuition without a subject: its name alone (never "— name").
     final bool noSubject = dc.subjectName.trim().isEmpty;
@@ -639,9 +651,13 @@ class _ClassBlock extends StatelessWidget {
     final String label =
         noSubject ? l10n.clsBlockLabelNoSubject(dc.batch.name, time) : l10n.clsBlockLabel(dc.subjectName, dc.batch.name, time);
     final ClassState? st = dc.state;
-    final String stateLabel = st == null || st == ClassState.now
-        ? ''
-        : ', ${st == ClassState.cancelled ? l10n.uiClassCancelled : st == ClassState.moved ? l10n.uiClassMoved : l10n.uiClassExtra}';
+    final String stateLabel = switch (st) {
+      null || ClassState.now => '',
+      ClassState.cancelled => ', ${cancelledLabel(l10n, dc.cancelReason, dc.cancelReasonText)}',
+      ClassState.moved => ', ${l10n.uiClassMoved}',
+      ClassState.extra => ', ${dc.isMakeup ? l10n.clsTagMakeup : l10n.uiClassExtra}',
+    };
+    final String heldLabel = dc.batch.isAdmission && dc.taken && !cancelled ? ', ${l10n.clsTagHeld}' : '';
 
     final Widget content = ClipRRect(
       borderRadius: BorderRadius.circular(BhorRadius.chip),
@@ -732,7 +748,7 @@ class _ClassBlock extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label$stateLabel',
+      label: '$label$stateLabel$heldLabel',
       excludeSemantics: true,
       child: cancelled
           ? DashedBorder(color: c.text2, radius: BhorRadius.chip, child: content)

@@ -5,6 +5,7 @@
 // live in the database).
 
 import 'package:flutter/material.dart' show ThemeMode;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 
 import 'package:attendance_alamin/app/app.dart' show BhorAppRoot;
@@ -67,7 +68,10 @@ class _Loading extends StatelessWidget {
 }
 
 /// "Data storage couldn't start" + retry + technical details behind an
-/// expander (UX 3 error rule).
+/// expander (UX 3 error rule). Also shown when a database upgrade fails: the
+/// old file is kept as it was (nothing new is created over it, see
+/// `buildMigrationStrategy`), so the screen says the data is safe and offers
+/// to copy the details for the developer.
 class StartupErrorScreen extends StatefulWidget {
   const StartupErrorScreen({super.key, required this.error, required this.onRetry});
 
@@ -80,6 +84,14 @@ class StartupErrorScreen extends StatefulWidget {
 
 class _StartupErrorScreenState extends State<StartupErrorScreen> {
   bool _details = false;
+  bool _copied = false;
+
+  /// The error text for the developer (the teacher pastes it into a
+  /// message); never contains the teacher's data.
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: 'Hajira Khata start-up error:\n${widget.error}'));
+    if (mounted) setState(() => _copied = true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,9 +122,26 @@ class _StartupErrorScreenState extends State<StartupErrorScreen> {
                     textAlign: TextAlign.center,
                     style: b.type.body.copyWith(color: c.text2),
                   ),
+                  const SizedBox(height: BhorSpace.s8),
+                  Text(
+                    l10n.shellStartupDataSafe,
+                    textAlign: TextAlign.center,
+                    style: b.type.body.copyWith(color: c.text2),
+                  ),
                   const SizedBox(height: BhorSpace.s20),
-                  Center(
-                    child: BhorButton(label: l10n.commonRetry, icon: BhorIcons.refresh, onPressed: widget.onRetry),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: BhorSpace.s8,
+                    runSpacing: BhorSpace.s8,
+                    children: <Widget>[
+                      BhorButton(label: l10n.commonRetry, icon: BhorIcons.refresh, onPressed: widget.onRetry),
+                      BhorButton(
+                        label: _copied ? l10n.shellStartupDetailsCopied : l10n.shellStartupCopyDetails,
+                        icon: BhorIcons.copy,
+                        variant: BhorButtonVariant.secondary,
+                        onPressed: _copy,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: BhorSpace.s8),
                   BhorPressable(

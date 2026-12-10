@@ -12,6 +12,7 @@ import 'package:attendance_alamin/data/repositories/structure_providers.dart';
 import 'package:attendance_alamin/domain/attendance_stats/attendance_stats.dart';
 import 'package:attendance_alamin/domain/models/attendance.dart';
 import 'package:attendance_alamin/domain/models/batch.dart';
+import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/schedule.dart';
 import 'package:attendance_alamin/data/repositories/people_providers.dart';
 import 'package:attendance_alamin/domain/schedule/schedule_models.dart';
@@ -31,6 +32,8 @@ class RollTarget {
     required this.endMin,
     this.occurrence,
     this.cancelled = false,
+    this.cancelReason,
+    this.cancelReasonText,
   });
 
   final Batch batch;
@@ -40,8 +43,13 @@ class RollTarget {
   final int endMin;
   final Occurrence? occurrence;
 
-  /// The occurrence was cancelled; saving removes the cancellation.
+  /// The occurrence was cancelled (it records no attendance).
   final bool cancelled;
+
+  /// Schema v3: why it was cancelled (null for older cancels) and the
+  /// teacher's words / holiday name.
+  final CancelReason? cancelReason;
+  final String? cancelReasonText;
 
   bool get adHoc => occurrence == null;
 
@@ -57,6 +65,8 @@ class RollTarget {
         endMin: endMin ?? this.endMin,
         occurrence: occurrence ?? this.occurrence,
         cancelled: cancelled ?? this.cancelled,
+        cancelReason: cancelReason,
+        cancelReasonText: cancelReasonText,
       );
 }
 
@@ -69,6 +79,9 @@ class SessionChoice {
     this.taken = false,
     this.cancelled = false,
     this.tally,
+    this.cancelReason,
+    this.cancelReasonText,
+    this.extraType,
   });
 
   final String occ;
@@ -77,6 +90,13 @@ class SessionChoice {
   final bool taken;
   final bool cancelled;
   final AttendanceTally? tally;
+
+  /// Why a cancelled class did not happen (schema v3).
+  final CancelReason? cancelReason;
+  final String? cancelReasonText;
+
+  /// [ExtraType.makeup] for a make-up class, else null.
+  final ExtraType? extraType;
 }
 
 /// The first class that has no roll call yet (cancelled ones last), else the first.
@@ -135,6 +155,9 @@ List<SessionChoice> choicesFor({
           taken: c.taken,
           cancelled: c.cancelled,
           tally: c.tally,
+          cancelReason: c.cancelReason,
+          cancelReasonText: c.cancelReasonText,
+          extraType: c.occurrence?.extraType,
         ),
   ];
   for (final SessionSummary s in summaries) {

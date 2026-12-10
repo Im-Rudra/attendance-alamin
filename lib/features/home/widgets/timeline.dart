@@ -1,6 +1,8 @@
 // "আজকের রুটিন" (UX 2g): the classes of one date with their states, roll call
 // progress (✓ x/y), cancelled ones struck through, moved ones with "→ …" on the
-// date they left, extras tagged. On a phone it sits under the day strip; in the
+// date they left, extras / make-up classes tagged, cancelled ones with why
+// (v1.1 item 2), admission classes with "Admission" and one tap to mark them
+// held (item 12). On a phone it sits under the day strip; in the
 // bento it is a tall tile that scrolls inside with a fade edge.
 
 import 'package:flutter/widgets.dart';
@@ -191,6 +193,8 @@ class _ClassRow extends ConsumerWidget {
         dc.startMin <= nowMin &&
         nowMin < dc.endMin;
     final bool needsRoll = !cancelled && !taken && !isFuture;
+    final bool admission = dc.batch.isAdmission;
+    final Occurrence? occurrence = dc.occurrence;
     final bool dimmed = cancelled || (taken && !running);
 
     final TextDecoration? strike = cancelled ? TextDecoration.lineThrough : null;
@@ -230,10 +234,18 @@ class _ClassRow extends ConsumerWidget {
     final List<Widget> meta = <Widget>[
       Text(fmt.timeRange(dc.startMin, dc.endMin), style: timeStyle),
       if (dc.batch.isTuition) const PrivateTag(),
-      if (dc.state != null) _classStateTag(context, dc.state!),
+      if (admission)
+        BhorTag(
+          key: const ValueKey<String>('today-admission-tag'),
+          label: l10n.clsTagAdmission,
+          tone: BhorTone.accent,
+        ),
+      if (dc.state != null) _classStateTag(context, dc),
       if (dc.state == ClassState.moved && dc.originalStartMin != null)
         Text(l10n.todayMovedFrom(fmt.time(dc.originalStartMin!)), style: timeStyle),
-      if (taken)
+      if (taken && admission)
+        _RollChip(key: const ValueKey<String>('today-held-chip'), text: l10n.clsTagHeld)
+      else if (taken)
         _RollChip(
           text: l10n.todayRollTaken(
             fmt.number(tally == null ? 0 : tally.present + tally.late),
@@ -241,7 +253,7 @@ class _ClassRow extends ConsumerWidget {
           ),
         )
       else if (needsRoll && !running)
-        _RollChip(text: l10n.todayRollPending, pending: true),
+        _RollChip(text: admission ? l10n.todayHeldPending : l10n.todayRollPending, pending: true),
     ];
 
     final Widget content = Padding(
@@ -281,12 +293,22 @@ class _ClassRow extends ConsumerWidget {
                   ),
                   if (needsRoll) ...<Widget>[
                     const SizedBox(height: BhorSpace.s8),
-                    BhorButton(
-                      label: l10n.todayTakeAttendance,
-                      variant: BhorButtonVariant.secondary,
-                      size: BhorButtonSize.sm,
-                      onPressed: () => openRollCall(context, dc.occ),
-                    ),
+                    if (admission && occurrence != null)
+                      BhorButton(
+                        key: const ValueKey<String>('today-mark-held'),
+                        label: l10n.rollHeldMark,
+                        icon: BhorIcons.check,
+                        variant: BhorButtonVariant.secondary,
+                        size: BhorButtonSize.sm,
+                        onPressed: () => markClassHeld(context, occurrence),
+                      )
+                    else
+                      BhorButton(
+                        label: l10n.todayTakeAttendance,
+                        variant: BhorButtonVariant.secondary,
+                        size: BhorButtonSize.sm,
+                        onPressed: () => openRollCall(context, dc.occ),
+                      ),
                   ],
                 ],
               ),
@@ -327,7 +349,7 @@ class _ClassRow extends ConsumerWidget {
 
 /// "হাজিরা ২৮/৩০" with a check, or "হাজিরা বাকি" in the info tone.
 class _RollChip extends StatelessWidget {
-  const _RollChip({required this.text, this.pending = false});
+  const _RollChip({super.key, required this.text, this.pending = false});
 
   final String text;
   final bool pending;
@@ -394,17 +416,27 @@ class _MovedAwayRow extends StatelessWidget {
   }
 }
 
-/// Class state as a Bhor tag (icon + word, never colour alone).
-Widget _classStateTag(BuildContext context, ClassState state) {
+/// Class state as a Bhor tag (icon + word, never colour alone): a cancelled
+/// class says why ("Cancelled — by students"), a make-up class "Make-up".
+Widget _classStateTag(BuildContext context, DayClass dc) {
   final l10n = context.l10n;
-  switch (state) {
+  switch (dc.state!) {
     case ClassState.now:
       return BhorTag(label: l10n.uiClassNow, tone: BhorTone.accent, icon: BhorIcons.clock);
     case ClassState.moved:
       return BhorTag(label: l10n.uiClassMoved, tone: BhorTone.late, icon: BhorIcons.refresh);
     case ClassState.cancelled:
-      return BhorTag(label: l10n.uiClassCancelled, tone: BhorTone.danger, icon: BhorIcons.absent);
+      return BhorTag(
+        key: const ValueKey<String>('today-cancelled-tag'),
+        label: cancelledLabel(l10n, dc.cancelReason, dc.cancelReasonText),
+        tone: BhorTone.danger,
+        icon: BhorIcons.absent,
+      );
     case ClassState.extra:
-      return BhorTag(label: l10n.uiClassExtra, tone: BhorTone.neutral, icon: BhorIcons.add);
+      return BhorTag(
+        label: dc.isMakeup ? l10n.clsTagMakeup : l10n.uiClassExtra,
+        tone: BhorTone.neutral,
+        icon: BhorIcons.add,
+      );
   }
 }

@@ -9,9 +9,13 @@ part 'app_database.g.dart';
 
 /// The app's SQLite database (Arch 3, plan M3-A).
 ///
-/// 15 synced tables (in `kSyncedTables` order) + 3 local-only tables.
+/// 17 synced tables (in `kSyncedTables` order) + 3 local-only tables.
 /// Schema v2 (teacher feedback 1-3) added `places`, `batches.kind`,
 /// `batches.place_id`, `payments.receipt_no` and `other_income.place_id`.
+/// Schema v3 (v1.1 feedback 2, 5, 11/14, 12) added `holidays`,
+/// `holiday_batches`, `schedule_exceptions.reason` / `reason_text` /
+/// `extra_type` / `holiday_id`, `students.institution` and
+/// `batches.pay_type` / `per_class_rate`.
 /// Repositories are the only writers; they stamp sync columns through
 /// `SyncStamper` and never hard-delete. Open with `openConnection()` in the
 /// app and `NativeDatabase.memory()` in tests.
@@ -22,6 +26,8 @@ part 'app_database.g.dart';
   BatchSlots,
   ScheduleExceptions,
   BatchFees,
+  Holidays,
+  HolidayBatches,
   Students,
   StudentPhotos,
   Enrollments,
@@ -41,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   /// Must equal `kCurrentSchemaVersion` (asserted by a test). Kept as a
   /// literal because drift_dev reads it from the source for schema dumps.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => buildMigrationStrategy(this);

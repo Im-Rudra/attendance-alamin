@@ -25,5 +25,6 @@
   "errImportCorrupt": "The backup file could not be read",
   "errImportMissingParent": "The backup is missing some data, so it cannot be added",
   "errStorageFailed": "Could not save. Check that the device has free space",
+  "errAdmissionBatch": "Admission batches have no students, attendance or fees",
   "errUnknown": "Something went wrong. Please try again"
 }

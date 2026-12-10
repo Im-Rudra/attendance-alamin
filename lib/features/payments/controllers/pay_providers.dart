@@ -211,6 +211,7 @@ ReceiptModel? assembleReceipt({
       studentName: student?.name ?? mine?.studentName ?? '',
       roll: student?.roll,
       guardianPhone: student?.guardianPhone,
+      institution: student?.institution,
       batchName: mine?.batchName ?? '',
       rows: rows,
       partialMonths: partialMonthsOf(rows, dues),

@@ -610,9 +610,9 @@
   "@extraAttRepAttendedRow": {
     "description": "Last row of the report: students present or late in each class."
   },
-  "extraAttRepBatchLabel": "ব্যাচ / টিউশন",
+  "extraAttRepBatchLabel": "ব্যাচ ও টিউশন",
   "@extraAttRepBatchLabel": {
-    "description": "Label of the batch select of the attendance report."
+    "description": "Heading of the batch choice of the attendance report."
   },
   "extraAttRepAllPlaces": "সব জায়গা",
   "@extraAttRepAllPlaces": {
@@ -638,8 +638,225 @@
   "@extraAttRepEmpty": {
     "description": "Toast when the chosen batches have no class in the month."
   },
-  "extraAttRepNote": "প্রতি ব্যাচের আলাদা পাতা; উপরে তারিখ, নিচে মোট ও শতকরা হার।",
+  "extraAttRepNote": "প্রতিটি ব্যাচের আলাদা পাতা। একাধিক মাস পাশাপাশি থাকে, সবশেষে মোট ও শতকরা হার।",
   "@extraAttRepNote": {
     "description": "Note under the attendance report options."
+  },
+  "extraHolTitleNew": "ছুটি যোগ করুন",
+  "@extraHolTitleNew": {
+    "description": "Title of the add-holiday panel and the add button."
+  },
+  "extraHolTitleEdit": "ছুটি সম্পাদনা",
+  "@extraHolTitleEdit": {
+    "description": "Title of the edit-holiday panel."
+  },
+  "extraHolUpcoming": "আসন্ন ও চলমান",
+  "@extraHolUpcoming": {
+    "description": "Holiday list section: holidays not over yet."
+  },
+  "extraHolPast": "শেষ হয়ে গেছে",
+  "@extraHolPast": {
+    "description": "Holiday list section: holidays that are over."
+  },
+  "extraHolEmptyTitle": "এখনো কোনো ছুটি নেই",
+  "@extraHolEmptyTitle": {
+    "description": "Empty holiday list title."
+  },
+  "extraHolEmptyBody": "ঈদ, পরীক্ষা বা হরতাল যোগ করুন। ক্লাস নিজে থেকেই বাতিল হয়ে যাবে।",
+  "@extraHolEmptyBody": {
+    "description": "Empty holiday list message."
+  },
+  "extraHolAppliesTo": "কাদের জন্য",
+  "@extraHolAppliesTo": {
+    "description": "Label of the scope choice in the holiday form."
+  },
+  "extraHolScopeAll": "সবকিছু",
+  "@extraHolScopeAll": {
+    "description": "Scope: every batch and tuition."
+  },
+  "extraHolScopeBatches": "সব ব্যাচ",
+  "@extraHolScopeBatches": {
+    "description": "Scope: all batches (not private tuitions)."
+  },
+  "extraHolScopeTuitions": "সব প্রাইভেট টিউশন",
+  "@extraHolScopeTuitions": {
+    "description": "Scope: all private tuitions."
+  },
+  "extraHolScopePick": "বেছে নিন…",
+  "@extraHolScopePick": {
+    "description": "Scope: pick batches and tuitions one by one."
+  },
+  "extraHolScopeCustom": "{count}টি ব্যাচ বা টিউশন",
+  "@extraHolScopeCustom": {
+    "description": "Scope summary of a picked holiday; count is a localised number.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "extraHolCancelledCount": "{count}টি ক্লাস বাতিল",
+  "@extraHolCancelledCount": {
+    "description": "Holiday row: how many classes it cancelled now; count is a localised number.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "extraHolCancelledNone": "কোনো ক্লাস বাতিল হয়নি",
+  "@extraHolCancelledNone": {
+    "description": "Holiday row: it cancels no class."
+  },
+  "extraHolPickNone": "অন্তত একটি ব্যাচ বা টিউশন বেছে নিন",
+  "@extraHolPickNone": {
+    "description": "Shown when Pick is chosen and nothing is ticked."
+  },
+  "extraHolNoBatches": "এখনো কোনো ব্যাচ বা টিউশন নেই",
+  "@extraHolNoBatches": {
+    "description": "Shown in the pick list when there is nothing to pick."
+  },
+  "extraHolSelectAll": "সব বেছে নিন",
+  "@extraHolSelectAll": {
+    "description": "Ticks every batch of a group."
+  },
+  "extraHolSelectNone": "সব বাদ দিন",
+  "@extraHolSelectNone": {
+    "description": "Unticks every batch of a group."
+  },
+  "extraHolPickedCount": "{count}টি বেছে নেওয়া হয়েছে",
+  "@extraHolPickedCount": {
+    "description": "Count of ticked batches; count is a localised number.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "extraHolSave": "ছুটি সংরক্ষণ করুন",
+  "@extraHolSave": {
+    "description": "Save button of the holiday form."
+  },
+  "extraHolSaved": "ছুটি সংরক্ষণ হয়েছে। {count}টি ক্লাস বাতিল।",
+  "@extraHolSaved": {
+    "description": "Toast after saving a holiday; count is a localised number.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "extraHolDeleteTitle": "এই ছুটি মুছবেন?",
+  "@extraHolDeleteTitle": {
+    "description": "Confirm title for deleting a holiday."
+  },
+  "extraHolDeleteBody": "এই ছুটির জন্য বাতিল হওয়া {count}টি ক্লাস ফিরে আসবে। অন্য কারণে বাতিল ক্লাস যেমন আছে তেমনই থাকবে।",
+  "@extraHolDeleteBody": {
+    "description": "Confirm body for deleting a holiday; count is a localised number.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "extraHolDeleted": "ছুটি মুছে গেছে। {count}টি ক্লাস ফিরে এসেছে।",
+  "@extraHolDeleted": {
+    "description": "Toast after deleting a holiday; count is a localised number.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "extraHolMenuLabel": "আরও",
+  "@extraHolMenuLabel": {
+    "description": "Accessibility label of the holiday row menu button."
+  },
+  "extraHolForBatch": "এই ব্যাচের জন্য ছুটি",
+  "@extraHolForBatch": {
+    "description": "Batch menu item: add a holiday for this batch."
+  },
+  "extraHolForTuition": "এই টিউশনের জন্য ছুটি",
+  "@extraHolForTuition": {
+    "description": "Tuition menu item: add a holiday for this private tuition."
+  },
+  "extraHolCancelLabel": "ছুটি: {reason}",
+  "@extraHolCancelLabel": {
+    "description": "Label of a class cancelled by a holiday that has a reason.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "extraHolCancelLabelPlain": "ছুটি",
+  "@extraHolCancelLabelPlain": {
+    "description": "Label of a class cancelled by a holiday without a reason."
+  },
+  "extraColInstitution": "স্কুল / কলেজ",
+  "@extraColInstitution": {
+    "description": "Students CSV column title: the student's school or college."
+  },
+  "extraAttRepTotal": "মোট",
+  "@extraAttRepTotal": {
+    "description": "Attendance report: heading of the block that totals all the chosen months."
+  },
+  "extraAttRepFrom": "শুরুর মাস",
+  "@extraAttRepFrom": {
+    "description": "Attendance report: first month of the range."
+  },
+  "extraAttRepTo": "শেষ মাস",
+  "@extraAttRepTo": {
+    "description": "Attendance report: last month of the range."
+  },
+  "extraAttRepPeriod": "{from} থেকে {to}",
+  "@extraAttRepPeriod": {
+    "description": "Attendance report: the chosen month range as a line.",
+    "placeholders": {
+      "from": {
+        "type": "String",
+        "example": "সেপ্টেম্বর ২০২৬"
+      },
+      "to": {
+        "type": "String",
+        "example": "নভেম্বর ২০২৬"
+      }
+    }
+  },
+  "extraAttRepWholeYear": "পুরো {year} সাল",
+  "@extraAttRepWholeYear": {
+    "description": "Attendance report: chip that picks January to December of the year.",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "example": "২০২৬"
+      }
+    }
+  },
+  "extraAttRepSelectAll": "সবগুলো বাছুন",
+  "@extraAttRepSelectAll": {
+    "description": "Attendance report: select every batch of a centre."
+  },
+  "extraAttRepClear": "বাদ দিন",
+  "@extraAttRepClear": {
+    "description": "Attendance report: unselect every batch of a centre."
+  },
+  "extraAttRepSelected": "{total}টির মধ্যে {count}টি বাছা হয়েছে",
+  "@extraAttRepSelected": {
+    "description": "Attendance report: how many batches are picked.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "৩"
+      },
+      "total": {
+        "type": "String",
+        "example": "৫"
+      }
+    }
+  },
+  "extraAttRepNoneSelected": "অন্তত একটি ব্যাচ বা টিউশন বাছুন",
+  "@extraAttRepNoneSelected": {
+    "description": "Attendance report: shown when nothing is picked."
   }
 }

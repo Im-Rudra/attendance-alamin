@@ -1,6 +1,7 @@
 // The receipt as a designed card (F4), the same widget on screen and on the
 // printed / saved slip: a header with the centre's name, phone and address and
-// a paid stamp, then slip number / student / guardian phone / batch / months /
+// a paid stamp, then slip number / student / guardian phone / school or
+// college / batch / months /
 // method / date rows, the amount and the remaining-balance line. The shared
 // message text is separate ([receiptTextFor]); this is what the teacher sees
 // and prints.
@@ -48,6 +49,7 @@ class ReceiptCard extends StatelessWidget {
     final String address = centerAddress.trim();
     final String roll = (f.roll ?? '').trim();
     final String guardianPhone = (f.guardianPhone ?? '').trim();
+    final String institution = (f.institution ?? '').trim();
     final String slipNo = f.receiptNo;
     final String months = fmt.monthList(f.months, currentYear: today.year, partial: f.partialMonths);
     final bool allPaid = f.remaining <= 0;
@@ -114,6 +116,12 @@ class ReceiptCard extends StatelessWidget {
                 valueKey: const ValueKey<String>('pay-receipt-guardian-phone'),
                 label: l10n.payGuardianPhone,
                 value: fmt.digits(guardianPhone),
+              ),
+            if (institution.isNotEmpty)
+              _ReceiptLine(
+                valueKey: const ValueKey<String>('pay-receipt-institution'),
+                label: l10n.payInstitution,
+                value: institution,
               ),
             _ReceiptLine(label: l10n.payBatchLabelShort, value: f.batchName),
             _ReceiptLine(label: l10n.payMonthsLabelShort, value: months),

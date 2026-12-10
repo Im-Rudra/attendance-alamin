@@ -22,7 +22,19 @@ abstract interface class BatchesRepository {
   /// exist), `draft.subjectId == kNoSubjectId` for a tuition without subject)
   /// (throws `ScheduleClashException`). Remembers the billing type as the
   /// device's `last_billing_type`. Returns the new batch id.
+  ///
+  /// Schema v3: `BatchKind.admission` may have no slots; its `draft.payType`
+  /// (null = monthly) and `draft.perClassRate` (required for per class,
+  /// else `amountInvalid`) are stored; the monthly amount is the fee row
+  /// (`draft.monthlyFee`, use 0 for per-class pay). Other kinds store no pay
+  /// type. Stored holidays covering the new batch cancel its classes in them.
   Future<String> create(BatchDraft draft);
+
+  /// Admission batches only (schema v3; others throw `admissionBatch`):
+  /// changes the pay type and per-class rate (null rate with per-class pay
+  /// throws `amountInvalid`). The monthly amount is changed with [setFee].
+  Future<void> setAdmissionPay(String id,
+      {required AdmissionPayType payType, int? perClassRate});
 
   Future<void> rename(String id, String name);
 

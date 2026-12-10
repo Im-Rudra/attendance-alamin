@@ -85,5 +85,6 @@
   "todayGreetAfternoon": "Good afternoon",
   "todayGreetEvening": "Good evening",
   "todayNewMenu": "New…",
-  "todayDuesMore": "{count} more"
+  "todayDuesMore": "{count} more",
+  "todayHeldPending": "Not marked yet"
 }

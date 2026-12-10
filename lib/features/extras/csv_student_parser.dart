@@ -1,6 +1,7 @@
 // Pure-Dart CSV reader for adding students from a file (no Flutter, no I/O).
-// Columns: name (required), guardian phone, roll. The header row is optional;
-// without one the order is name, phone, roll. Accepts UTF-8 with or without a
+// Columns: name (required), guardian phone, roll, school / college (optional).
+// The header row is optional; without one the order is name, phone, roll,
+// institution. Accepts UTF-8 with or without a
 // BOM, CRLF / LF, comma / semicolon / tab, quoted fields and Bangla digits.
 
 import 'dart:convert';
@@ -22,6 +23,7 @@ class CsvStudentRow {
     required this.name,
     this.phone,
     this.roll,
+    this.institution,
     this.problem,
     this.note,
   });
@@ -39,6 +41,9 @@ class CsvStudentRow {
   /// auto-fill.
   final String? roll;
 
+  /// School / college (optional column), trimmed; null when absent.
+  final String? institution;
+
   /// Rows with a problem are shown flagged and skipped on save.
   final CsvProblem? problem;
 
@@ -48,10 +53,10 @@ class CsvStudentRow {
   bool get ok => problem == null;
 
   CsvStudentRow withProblem(CsvProblem p) =>
-      CsvStudentRow(line: line, name: name, phone: phone, roll: roll, problem: p);
+      CsvStudentRow(line: line, name: name, phone: phone, roll: roll, institution: institution, problem: p);
 
   CsvStudentRow withNote(CsvNote n) =>
-      CsvStudentRow(line: line, name: name, phone: phone, roll: roll, note: n);
+      CsvStudentRow(line: line, name: name, phone: phone, roll: roll, institution: institution, note: n);
 }
 
 /// Decodes [bytes] as UTF-8 (bad bytes tolerated) and parses.
@@ -66,13 +71,14 @@ List<CsvStudentRow> parseStudentCsv(String text) {
   final List<_Raw> raws = _tokenize(clean, _delimiterOf(clean));
   if (raws.isEmpty) return const <CsvStudentRow>[];
 
-  int nameCol = 0, phoneCol = 1, rollCol = 2;
+  int nameCol = 0, phoneCol = 1, rollCol = 2, instCol = 3;
   int start = 0;
   final _Header? h = _headerOf(raws.first.cells);
   if (h != null) {
     nameCol = h.name;
     phoneCol = h.phone;
     rollCol = h.roll;
+    instCol = h.institution;
     start = 1;
   }
 
@@ -87,6 +93,8 @@ List<CsvStudentRow> parseStudentCsv(String text) {
     final String name = cell(r.cells, nameCol);
     final String phoneRaw = cell(r.cells, phoneCol);
     final String rollRaw = AppFormat.toAsciiDigits(cell(r.cells, rollCol));
+    final String instRaw = cell(r.cells, instCol).replaceAll(RegExp(r'\s+'), ' ');
+    final String? institution = instRaw.isEmpty ? null : instRaw;
     String? roll = rollRaw.isEmpty ? null : rollRaw;
     if (roll != null && RegExp(r'^\d$').hasMatch(roll)) roll = '0$roll';
 
@@ -119,7 +127,15 @@ List<CsvStudentRow> parseStudentCsv(String text) {
         pairs.add('${name.toLowerCase()}|$phone');
       }
     }
-    out.add(CsvStudentRow(line: r.line, name: name, phone: phone, roll: roll, problem: problem, note: note));
+    out.add(CsvStudentRow(
+      line: r.line,
+      name: name,
+      phone: phone,
+      roll: roll,
+      institution: institution,
+      problem: problem,
+      note: note,
+    ));
   }
   return out;
 }
@@ -137,8 +153,8 @@ class _Raw {
 }
 
 class _Header {
-  _Header(this.name, this.phone, this.roll);
-  final int name, phone, roll;
+  _Header(this.name, this.phone, this.roll, this.institution);
+  final int name, phone, roll, institution;
 }
 
 /// The delimiter used most on the first non-blank line, outside quotes.
@@ -227,6 +243,14 @@ List<_Raw> _tokenize(String text, String delim) {
 const List<String> _nameWords = <String>['name', 'student', 'নাম', 'শিক্ষার্থী'];
 const List<String> _phoneWords = <String>['phone', 'mobile', 'contact', 'guardian', 'ফোন', 'মোবাইল', 'অভিভাবক'];
 const List<String> _rollWords = <String>['roll', 'রোল'];
+const List<String> _institutionWords = <String>[
+  'institution',
+  'school',
+  'college',
+  'স্কুল',
+  'কলেজ',
+  'প্রতিষ্ঠান',
+];
 
 bool _has(String cell, List<String> words) {
   final String c = cell.toLowerCase();
@@ -236,25 +260,27 @@ bool _has(String cell, List<String> words) {
 /// Column map when [cells] is a header row (names a known column and has no
 /// phone-like value), else null.
 _Header? _headerOf(List<String> cells) {
-  int name = -1, phone = -1, roll = -1;
+  int name = -1, phone = -1, roll = -1, inst = -1;
   for (int i = 0; i < cells.length; i++) {
     final String c = cells[i].trim();
     if (c.isEmpty) continue;
     if (_has(c, _rollWords)) {
       if (roll < 0) roll = i;
+    } else if (_has(c, _institutionWords)) {
+      if (inst < 0) inst = i;
     } else if (_has(c, _phoneWords)) {
       if (phone < 0) phone = i;
     } else if (_has(c, _nameWords)) {
       if (name < 0) name = i;
     }
   }
-  if (name < 0 && phone < 0 && roll < 0) return null;
+  if (name < 0 && phone < 0 && roll < 0 && inst < 0) return null;
   // A data row with a phone-like value is never a header.
   if (cells.any((String c) => RegExp(r'^[+\d০-৯][\d০-৯\s\-]{8,}$').hasMatch(c.trim()))) return null;
   if (name < 0) {
     for (int i = 0; i < cells.length && name < 0; i++) {
-      if (i != phone && i != roll) name = i;
+      if (i != phone && i != roll && i != inst) name = i;
     }
   }
-  return _Header(name < 0 ? 0 : name, phone, roll);
+  return _Header(name < 0 ? 0 : name, phone, roll, inst);
 }

@@ -333,7 +333,13 @@ class SeededFakes {
     required this.settings,
     required this.localMeta,
     FakePlacesRepository? places,
-  }) : places = places ?? FakePlacesRepository();
+    FakeHolidaysRepository? holidays,
+    FakeAdmissionRepository? admission,
+  })  : places = places ?? FakePlacesRepository(),
+        holidays = holidays ?? FakeHolidaysRepository(store),
+        admission = admission ??
+            FakeAdmissionRepository(attendance,
+                batches: () => store.batches, feesByBatch: () => store.fees);
 
   final FakeStructureStore store;
   final FakeSubjectsRepository subjects;
@@ -350,6 +356,12 @@ class SeededFakes {
   /// Schema v2 places: only the default place unless a test adds more.
   final FakePlacesRepository places;
 
+  /// Schema v3 stored holidays (over [store]).
+  final FakeHolidaysRepository holidays;
+
+  /// Schema v3 admission batches (over [attendance] and [store]).
+  final FakeAdmissionRepository admission;
+
   /// Provider overrides wiring every fake in (pass to `pumpApp` /
   /// `makeContainer`).
   List<Override> get overrides => <Override>[
@@ -364,6 +376,8 @@ class SeededFakes {
         settingsRepositoryProvider.overrideWithValue(settings),
         localMetaRepositoryProvider.overrideWithValue(localMeta),
         placesRepositoryProvider.overrideWithValue(places),
+        holidaysRepositoryProvider.overrideWithValue(holidays),
+        admissionRepositoryProvider.overrideWithValue(admission),
       ];
 }
 

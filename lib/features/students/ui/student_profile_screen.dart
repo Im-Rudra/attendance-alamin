@@ -326,6 +326,12 @@ class _HeaderCard extends StatelessWidget {
                         l10n.stuGuardianLine(student.guardianName!),
                         style: th.type.label.copyWith(color: th.colors.text2),
                       ),
+                    if ((student.institution ?? '').isNotEmpty)
+                      Text(
+                        l10n.stuInstitutionLine(student.institution!),
+                        key: const ValueKey<String>('stu-institution-line'),
+                        style: th.type.label.copyWith(color: th.colors.text2),
+                      ),
                     Text(
                       l10n.stuAdmittedOn(fmt.date(student.admissionDate)),
                       style: th.type.label.copyWith(color: th.colors.text2),

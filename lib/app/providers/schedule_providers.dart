@@ -47,6 +47,8 @@ class DayClass {
     this.enrolledCount = 0,
     this.originalDate,
     this.originalStartMin,
+    this.cancelReason,
+    this.cancelReasonText,
   });
 
   final String occ;
@@ -73,8 +75,16 @@ class DayClass {
   final LocalDate? originalDate;
   final int? originalStartMin;
 
+  /// Schema v3, cancelled classes only: why it did not happen (null for
+  /// cancels from before v3) and the teacher's words / holiday name.
+  final CancelReason? cancelReason;
+  final String? cancelReasonText;
+
   bool get cancelled => state == ClassState.cancelled;
   bool get taken => session != null;
+
+  /// An extra class labelled make-up (schema v3).
+  bool get isMakeup => occurrence?.isMakeup ?? false;
 
   @override
   bool operator ==(Object other) =>
@@ -90,12 +100,14 @@ class DayClass {
       other.tally == tally &&
       other.enrolledCount == enrolledCount &&
       other.originalDate == originalDate &&
-      other.originalStartMin == originalStartMin;
+      other.originalStartMin == originalStartMin &&
+      other.cancelReason == cancelReason &&
+      other.cancelReasonText == cancelReasonText;
 
   @override
   int get hashCode => Object.hash(occ, batch, subjectName, startMin, endMin,
       state, occurrence, session, tally, enrolledCount, originalDate,
-      originalStartMin);
+      originalStartMin, cancelReason, cancelReasonText);
 
   @override
   String toString() => 'DayClass($occ, $startMin-$endMin, $state)';
@@ -202,6 +214,8 @@ List<DayPlan> buildDayPlans({
       endMin: c.endMin,
       state: ClassState.cancelled,
       enrolledCount: enrolledOn(c.batchId, c.date),
+      cancelReason: c.reason,
+      cancelReasonText: c.reasonText,
     ));
   }
 

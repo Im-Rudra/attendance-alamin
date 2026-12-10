@@ -16,6 +16,8 @@ class Batch {
     this.notes,
     this.kind = BatchKind.batch,
     this.placeId = kDefaultPlaceId,
+    this.payType,
+    this.perClassRate,
   });
 
   final String id;
@@ -38,8 +40,18 @@ class Batch {
   /// The place it is taught at (schema v2; [kDefaultPlaceId] after migration).
   final String placeId;
 
+  /// Admission batches only (schema v3): how the classes are paid; null for
+  /// every other kind.
+  final AdmissionPayType? payType;
+
+  /// Admission batches paid per class (schema v3): taka per class held.
+  final int? perClassRate;
+
   bool get archived => archivedOn != null;
   bool get isTuition => kind == BatchKind.tuition;
+
+  /// An admission batch (schema v3): no students, no attendance, no dues.
+  bool get isAdmission => kind == BatchKind.admission;
   bool get hasSubject => subjectId != kNoSubjectId;
 
   @override
@@ -55,11 +67,14 @@ class Batch {
       other.sortOrder == sortOrder &&
       other.notes == notes &&
       other.kind == kind &&
-      other.placeId == placeId;
+      other.placeId == placeId &&
+      other.payType == payType &&
+      other.perClassRate == perClassRate;
 
   @override
   int get hashCode => Object.hash(id, subjectId, name, billingType,
-      reminderLeadMin, archivedOn, createdOn, sortOrder, notes, kind, placeId);
+      reminderLeadMin, archivedOn, createdOn, sortOrder, notes, kind, placeId,
+      payType, perClassRate);
 
   @override
   String toString() => 'Batch($id, $name)';

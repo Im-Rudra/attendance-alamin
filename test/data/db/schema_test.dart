@@ -33,6 +33,8 @@ const _expectedIndexes = {
   'idx_payments_receipt': 'payments',
   'idx_other_income_paid_on': 'other_income',
   'idx_other_income_student': 'other_income',
+  'idx_holidays_start': 'holidays',
+  'idx_holiday_batches_holiday': 'holiday_batches',
 };
 
 void main() {
@@ -44,7 +46,7 @@ void main() {
   test('drift tables are exactly kSyncedTables + local tables', () {
     final db = openMemoryDb();
     final names = db.allTables.map((t) => t.actualTableName).toList();
-    expect(names, hasLength(18));
+    expect(names, hasLength(20));
     expect(names.toSet(), {...kSyncedTables, ..._localTables});
   });
 
@@ -202,6 +204,9 @@ void main() {
       'batch_id': 'batches',
     });
     expect(await fks('other_income'), {'student_id': 'students'});
+    expect(await fks('holidays'), <String, String>{});
+    expect(await fks('holiday_batches'),
+        {'holiday_id': 'holidays', 'batch_id': 'batches'});
   });
 
   group('web storage report', () {

@@ -51,6 +51,7 @@ Future<bool> showArchiveBatchDialog(BuildContext context, {required String batch
     context,
     batchName: batch.name,
     tuition: batch.isTuition,
+    admission: batch.isAdmission,
     today: today,
     earliest: earliest,
     weekStart: container.read(weekStartProvider).value ?? DateTime.saturday,

@@ -47,6 +47,8 @@ List<String> placeholdersOf(TemplateKind kind) => switch (kind) {
           'date',
           'remaining_line',
           'receipt_no',
+          'institution',
+          'guardian_phone',
         ],
     };
 
@@ -94,6 +96,8 @@ Map<String, String> sampleValues(TemplateKind kind, Lang lang) {
       'date': '২১ নভেম্বর ২০২৬',
       'remaining_line': 'বাকি: ৳৫০০',
       'receipt_no': '২০২৬-০০০৭',
+      'institution': 'আইডিয়াল স্কুল',
+      'guardian_phone': '০১৮১২৩৪৫৬৭৮',
     };
   }
   return const <String, String>{
@@ -108,6 +112,8 @@ Map<String, String> sampleValues(TemplateKind kind, Lang lang) {
     'date': '21 Nov 2026',
     'remaining_line': 'Remaining: ৳500',
     'receipt_no': '2026-0007',
+    'institution': 'Ideal School',
+    'guardian_phone': '01812345678',
   };
 }
 

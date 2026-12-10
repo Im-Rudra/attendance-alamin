@@ -56,6 +56,8 @@ void main() {
       'date',
       'remaining_line',
       'receipt_no',
+      'institution',
+      'guardian_phone',
     };
 
     Set<String> keysOf(String t) =>
@@ -94,6 +96,8 @@ void main() {
         DefaultTemplates.receiptBn,
         'রসিদ নং {receipt_no} — {center}\n'
         'শিক্ষার্থী: {student} ({id})\n'
+        'অভিভাবকের ফোন: {guardian_phone}\n'
+        'স্কুল/কলেজ: {institution}\n'
         'ব্যাচ: {batch}\n'
         'মাস: {months}\n'
         'জমা: ৳{amount} ({method}), তারিখ {date}\n'
@@ -157,11 +161,15 @@ void main() {
         'date': '৫ নভেম্বর ২০২৬',
         'remaining_line': 'বাকি: ৳৫০০',
         'receipt_no': '২০২৬-০০০৭',
+        'guardian_phone': '০১৮১১২২৩৩৪৪',
+        'institution': 'আইডিয়াল স্কুল',
       });
       expect(
         text,
         'রসিদ নং ২০২৬-০০০৭ — আলো কোচিং\n'
         'শিক্ষার্থী: রহিম (১২)\n'
+        'অভিভাবকের ফোন: ০১৮১১২২৩৩৪৪\n'
+        'স্কুল/কলেজ: আইডিয়াল স্কুল\n'
         'ব্যাচ: Physics A\n'
         'মাস: সেপ্টেম্বর, অক্টোবর, নভেম্বর (আংশিক)\n'
         'জমা: ৳২,৫০০ (ক্যাশ), তারিখ ৫ নভেম্বর ২০২৬\n'
@@ -182,11 +190,15 @@ void main() {
         'date': '5 Nov 2026',
         'remaining_line': 'All fees paid',
         'receipt_no': '2026-0007',
+        'guardian_phone': '01811223344',
+        'institution': 'Ideal School',
       });
       expect(
         text,
         'Receipt #2026-0007 — Alo Coaching\n'
         'Student: Rahim (12)\n'
+        "Guardian's phone: 01811223344\n"
+        'School / college: Ideal School\n'
         'Batch: Physics A\n'
         'Months: November\n'
         'Paid: ৳1,000 (Cash), date 5 Nov 2026\n'

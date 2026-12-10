@@ -18,6 +18,11 @@ bool mapEq<K, V>(Map<K, V> a, Map<K, V> b) {
   return true;
 }
 
+bool setEq<T>(Set<T> a, Set<T> b) {
+  if (identical(a, b)) return true;
+  return a.length == b.length && a.containsAll(b);
+}
+
 /// Order-independent hash for maps.
 int mapHash<K, V>(Map<K, V> m) {
   var h = 0;

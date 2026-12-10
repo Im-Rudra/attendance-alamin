@@ -194,7 +194,7 @@
   "@rollMenuNote": {
     "description": "Menu entry that edits the note of the class."
   },
-  "rollMenuDelete": "ক্লাস হয়নি (হাজিরা মুছুন)",
+  "rollMenuDelete": "এই হাজিরা মুছে ফেলুন",
   "@rollMenuDelete": {
     "description": "Menu entry that deletes the saved roll call."
   },
@@ -535,5 +535,91 @@
   "rollKeySaveNext": "Ctrl+Enter — সেভ করে পরের ক্লাসে যান",
   "@rollKeySaveNext": {
     "description": "Shortcut legend line."
+  },
+  "rollKindTitleNew": "এই সময়ে রুটিনে ক্লাস নেই। কোন ক্লাস হিসেবে রাখবেন?",
+  "@rollKindTitleNew": {
+    "description": "Title of the extra / make-up choice on a roll call with no scheduled class."
+  },
+  "rollKindTitle": "ক্লাসের ধরন",
+  "@rollKindTitle": {
+    "description": "Title of the extra / make-up choice of a saved extra class."
+  },
+  "rollKindExtra": "অতিরিক্ত ক্লাস",
+  "@rollKindExtra": {
+    "description": "Segment: an extra class."
+  },
+  "rollKindMakeup": "মেকআপ ক্লাস",
+  "@rollKindMakeup": {
+    "description": "Segment: a make-up class."
+  },
+  "rollCancelledNoAttendance": "বাতিল ক্লাসে হাজিরা রাখা হয় না।",
+  "@rollCancelledNoAttendance": {
+    "description": "Second line of the cancelled-class card of the roll call."
+  },
+  "rollCancelSavedTitle": "ক্লাসটি বাতিল করে এর হাজিরা মুছে ফেলবেন?",
+  "@rollCancelSavedTitle": {
+    "description": "Confirm title when cancelling a class that already has a saved roll call."
+  },
+  "rollCancelSavedBody": "এই ক্লাসের হাজিরা সেভ করা আছে। বাতিল ক্লাসে হাজিরা থাকে না, তাই এটি মুছে যাবে।",
+  "@rollCancelSavedBody": {
+    "description": "Confirm body when cancelling a class with a saved roll call."
+  },
+  "rollCancelSavedConfirm": "বাতিল করুন",
+  "@rollCancelSavedConfirm": {
+    "description": "Confirm button that cancels the class and removes its roll call."
+  },
+  "rollHeldMark": "ক্লাস হয়েছে — চিহ্ন দিন",
+  "@rollHeldMark": {
+    "description": "Big button of an admission class: marks the class held."
+  },
+  "rollHeldUnmark": "চিহ্ন তুলে নিন",
+  "@rollHeldUnmark": {
+    "description": "Button that takes the held mark of an admission class back."
+  },
+  "rollHeldDone": "ক্লাস হয়েছে",
+  "@rollHeldDone": {
+    "description": "Headline of an admission class marked held."
+  },
+  "rollHeldNotYet": "এখনো চিহ্ন দেওয়া হয়নি",
+  "@rollHeldNotYet": {
+    "description": "Headline / status of an admission class not marked held."
+  },
+  "rollHeldHint": "অ্যাডমিশন ক্লাস: হাজিরা লাগে না, ক্লাস হয়েছে কিনা শুধু চিহ্ন দিন।",
+  "@rollHeldHint": {
+    "description": "Explanation on the class-held screen."
+  },
+  "rollHeldSavedSnack": "ক্লাস হয়েছে — চিহ্ন দেওয়া হলো",
+  "@rollHeldSavedSnack": {
+    "description": "Toast after marking an admission class held."
+  },
+  "rollHeldUnmarkedSnack": "চিহ্ন তুলে নেওয়া হলো",
+  "@rollHeldUnmarkedSnack": {
+    "description": "Toast after taking the held mark back."
+  },
+  "rollHeldAdHocNote": "এই দিনে রুটিনে ক্লাস নেই। সময় ঠিক করে চিহ্ন দিলে ক্লাসটি যোগ হবে।",
+  "@rollHeldAdHocNote": {
+    "description": "Note on the class-held screen of a day without a scheduled class."
+  },
+  "rollHeldCancelledNote": "বাতিল ক্লাস \"ক্লাস হয়েছে\" হিসেবে গোনা হয় না।",
+  "@rollHeldCancelledNote": {
+    "description": "Second line of the cancelled card on the class-held screen."
+  },
+  "rollHeldAddNote": "নোট লিখুন",
+  "@rollHeldAddNote": {
+    "description": "Button that adds a note to a held admission class."
+  },
+  "rollHeldEditNote": "নোট বদলান",
+  "@rollHeldEditNote": {
+    "description": "Button that edits the note of a held admission class."
+  },
+  "rollTabMonthCancelled": "এই মাসে বাতিল হয়েছে {count}টি ক্লাস",
+  "@rollTabMonthCancelled": {
+    "description": "Line of the batch attendance tab: classes cancelled this month; count is a number.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "x"
+      }
+    }
   }
 }

@@ -109,6 +109,9 @@ Future<FinishChoice?> showArchiveBatchPanel(
 
   /// A private tuition: "Finish tuition" wording.
   bool tuition = false,
+
+  /// An admission batch: no students, so no last fee month to ask.
+  bool admission = false,
   required LocalDate today,
 
   /// The earliest day the batch can be finished on.
@@ -126,6 +129,7 @@ Future<FinishChoice?> showArchiveBatchPanel(
     builder: (BuildContext ctx) => ArchiveBatchBody(
       state: state,
       tuition: tuition,
+      admission: admission,
       today: today,
       earliest: earliest,
       weekStart: weekStart,
@@ -148,10 +152,14 @@ class ArchiveBatchBody extends StatelessWidget {
     required this.earliest,
     required this.weekStart,
     this.tuition = false,
+    this.admission = false,
   });
 
   final FinishState state;
   final bool tuition;
+
+  /// No "last fee month" part (an admission batch has no students).
+  final bool admission;
   final LocalDate today;
   final LocalDate earliest;
   final int weekStart;
@@ -175,7 +183,12 @@ class ArchiveBatchBody extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(tuition ? l10n.batchArchiveBodyTuition : l10n.batchArchiveBody, style: b.type.body),
+            Text(
+              admission
+                  ? l10n.batchAdmArchiveBody
+                  : (tuition ? l10n.batchArchiveBodyTuition : l10n.batchArchiveBody),
+              style: b.type.body,
+            ),
             const SizedBox(height: BhorSpace.s16),
             BatchDateField(
               label: l10n.batchFinishedOnLabel,
@@ -185,6 +198,7 @@ class ArchiveBatchBody extends StatelessWidget {
               weekStart: weekStart,
               onChanged: state.setDate,
             ),
+            if (!admission) ...<Widget>[
             const SizedBox(height: BhorSpace.s16),
             Text(l10n.batchArchiveLbmLabel, style: b.type.bodyStrong),
             const SizedBox(height: BhorSpace.s8),
@@ -205,6 +219,7 @@ class ArchiveBatchBody extends StatelessWidget {
               l10n.batchArchiveLbmHelp(fmt.monthYear(selected)),
               style: b.type.body.copyWith(color: b.colors.text2),
             ),
+            ],
           ],
         );
       },

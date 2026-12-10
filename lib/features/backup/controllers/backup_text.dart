@@ -106,7 +106,14 @@ String sampleText(AppLocalizations l10n, AppFormat fmt, SnapshotNames names, Row
     case 'student_photos':
       return studentOf(row['student_id']);
     case 'batch_fees':
+    case 'holiday_batches':
       return batchOf(row['batch_id']);
+    case 'holidays':
+      final Object? reason = row['reason'];
+      return l10n.backupSamplePair(
+        reason is String && reason.isNotEmpty ? reason : unnamed,
+        dateOf(row['start_date']),
+      );
     default:
       return name is String && name.isNotEmpty ? name : unnamed;
   }

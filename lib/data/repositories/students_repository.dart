@@ -12,6 +12,9 @@ export 'package:attendance_alamin/data/repositories/delete_impact.dart';
 /// Largest stored student photo (JPEG bytes), matching the DB CHECK.
 const int kMaxPhotoBytes = 204800;
 
+/// Longest institution name (schema v3), in characters after trimming.
+const int kMaxInstitutionLength = 100;
+
 /// Students and their photos (plan M4-B). Reads skip tombstones; every write
 /// stamps sync columns. Expected failures throw `AppException` subclasses.
 abstract interface class StudentsRepository {
@@ -25,11 +28,25 @@ abstract interface class StudentsRepository {
   /// phone / guardian phone equals [phone] (normalised).
   Future<List<Student>> findDuplicates({required String name, String? phone});
 
+  /// Suggestions for the institution field (schema v3): the distinct
+  /// institutions of live students, most used first
+  /// (`distinctInstitutions`). Re-emits after every student change.
+  Stream<List<String>> watchInstitutions();
+
+  /// One-shot [watchInstitutions].
+  Future<List<String>> institutions();
+
   /// Max numeric roll + 1, zero-padded to 2 (`'01'` when there is none).
   Future<String> nextRoll();
 
-  /// Validates (name, phones) and returns the new id. Status = active.
+  /// Validates (name, phones, institution) and returns the new id. Status =
+  /// active. The institution (schema v3) is trimmed, inner spaces collapsed;
+  /// blank = none; longer than [kMaxInstitutionLength] throws `nameTooLong`
+  /// (field `institution`).
   Future<String> create(StudentDraft d);
+
+  /// Replaces every draft field, institution included (a draft without one
+  /// clears it: forms must pass the current value).
   Future<void> update(String id, StudentDraft d);
 
   /// Status left from [on]; every open enrollment ends on [on] with the LBM

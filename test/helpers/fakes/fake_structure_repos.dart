@@ -10,6 +10,7 @@ import 'package:attendance_alamin/core/time/date_range.dart';
 import 'package:attendance_alamin/core/time/local_date.dart';
 import 'package:attendance_alamin/core/time/year_month.dart';
 import 'package:attendance_alamin/data/repositories/batches_repository.dart';
+import 'package:attendance_alamin/data/repositories/holidays_repository.dart';
 import 'package:attendance_alamin/data/repositories/schedule_repository.dart';
 import 'package:attendance_alamin/data/repositories/subjects_repository.dart';
 import 'package:attendance_alamin/domain/models/batch.dart';
@@ -17,6 +18,7 @@ import 'package:attendance_alamin/domain/models/batch_names.dart';
 import 'package:attendance_alamin/domain/models/drafts.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/fee_period.dart';
+import 'package:attendance_alamin/domain/models/holiday.dart';
 import 'package:attendance_alamin/domain/models/place.dart';
 import 'package:attendance_alamin/domain/models/schedule.dart';
 import 'package:attendance_alamin/domain/models/subject.dart';
@@ -37,6 +39,9 @@ class FakeStructureStore {
   final List<Slot> slots = [];
   final List<ScheduleException> exceptions = [];
   final Map<String, List<FeePeriod>> fees = {};
+
+  /// Stored holidays (schema v3).
+  final List<Holiday> holidays = [];
 
   /// When set, checks return it and clash-checked writes throw it.
   SlotCheckResult? clash;
@@ -178,6 +183,13 @@ class FakeBatchesRepository implements BatchesRepository {
       notes: draft.notes,
       kind: draft.kind,
       placeId: draft.placeId ?? kDefaultPlaceId,
+      payType: draft.kind == BatchKind.admission
+          ? (draft.payType ?? AdmissionPayType.monthly)
+          : null,
+      perClassRate: draft.kind == BatchKind.admission &&
+              draft.payType == AdmissionPayType.perClass
+          ? draft.perClassRate
+          : null,
     ));
     store.fees[id] = [
       FeePeriod(effective: draft.feeFrom, amount: draft.monthlyFee),
@@ -211,6 +223,8 @@ class FakeBatchesRepository implements BatchesRepository {
     LocalDate? Function()? archivedOn,
     String? Function()? notes,
     String? placeId,
+    AdmissionPayType? Function()? payType,
+    int? Function()? perClassRate,
   }) =>
       Batch(
         id: b.id,
@@ -225,6 +239,8 @@ class FakeBatchesRepository implements BatchesRepository {
         notes: notes != null ? notes() : b.notes,
         kind: b.kind,
         placeId: placeId ?? b.placeId,
+        payType: payType != null ? payType() : b.payType,
+        perClassRate: perClassRate != null ? perClassRate() : b.perClassRate,
       );
 
   @override
@@ -234,6 +250,16 @@ class FakeBatchesRepository implements BatchesRepository {
   @override
   Future<void> setPlace(String id, String placeId) =>
       _edit(id, (b) => _copy(b, placeId: placeId));
+
+  @override
+  Future<void> setAdmissionPay(String id,
+          {required AdmissionPayType payType, int? perClassRate}) =>
+      _edit(
+          id,
+          (b) => _copy(b,
+              payType: () => payType,
+              perClassRate: () =>
+                  payType == AdmissionPayType.perClass ? perClassRate : null));
 
   @override
   Future<bool> isNameTaken(String name,
@@ -353,6 +379,7 @@ class FakeScheduleRepository implements ScheduleRepository {
     required int startMin,
     required int endMin,
     String? note,
+    ExtraType extraType = ExtraType.extra,
   }) async {
     store.throwIfClash();
     final id = store.nextId('exc');
@@ -364,9 +391,29 @@ class FakeScheduleRepository implements ScheduleRepository {
       newStartMin: startMin,
       newEndMin: endMin,
       note: note,
+      extraType: extraType,
     ));
     store.notify();
     return OccId.extra(id);
+  }
+
+  @override
+  Future<void> setExtraType(String occ, ExtraType extraType) async {
+    final ref = OccId.parse(occ);
+    if (ref is! ExtraOccRef) return;
+    final i = store.exceptions.indexWhere((e) => e.id == ref.exceptionId);
+    if (i < 0) return;
+    final e = store.exceptions[i];
+    _put(ScheduleException(
+      id: e.id,
+      batchId: e.batchId,
+      kind: ExceptionKind.extra,
+      newDate: e.newDate,
+      newStartMin: e.newStartMin,
+      newEndMin: e.newEndMin,
+      note: e.note,
+      extraType: extraType,
+    ));
   }
 
   void _put(ScheduleException e) {
@@ -410,6 +457,7 @@ class FakeScheduleRepository implements ScheduleRepository {
           newStartMin: startMin,
           newEndMin: endMin,
           note: e.note,
+          extraType: e.extraType,
         ));
       }
       return;
@@ -428,7 +476,8 @@ class FakeScheduleRepository implements ScheduleRepository {
   }
 
   @override
-  Future<void> cancel(String occ, {String? note}) async {
+  Future<void> cancel(String occ,
+      {String? note, CancelReason? reason, String? reasonText}) async {
     final reg = _regular(occ);
     if (reg == null) {
       await deleteExtra(occ);
@@ -442,6 +491,8 @@ class FakeScheduleRepository implements ScheduleRepository {
       slotId: slot.id,
       originalDate: od,
       note: note,
+      reason: reason,
+      reasonText: reasonText,
     ));
   }
 
@@ -473,13 +524,20 @@ class FakeScheduleRepository implements ScheduleRepository {
         case RegularOccRef(:final slotId, :final originalDate):
           for (final s in bs.slots) {
             if (s.id != slotId) continue;
-            final cancelled = bs.exceptions.any((e) =>
-                e.id == Ids.exceptionForOcc(occ) &&
-                e.kind == ExceptionKind.cancel);
+            ScheduleException? cancel;
+            for (final e in bs.exceptions) {
+              if (e.id == Ids.exceptionForOcc(occ) &&
+                  e.kind == ExceptionKind.cancel) {
+                cancel = e;
+              }
+            }
             return OccurrenceInfo(
               batch: bs.batch,
               subjectName: bs.subjectName,
-              cancelled: cancelled,
+              cancelled: cancel != null,
+              cancelReason: cancel?.reason,
+              cancelReasonText: cancel?.reasonText,
+              holidayId: cancel?.holidayId,
               occurrence: Occurrence(
                 occ: occ,
                 batchId: bs.batch.id,
@@ -505,6 +563,8 @@ class FakeScheduleRepository implements ScheduleRepository {
                 endMin: e.newEndMin!,
                 kind: OccurrenceKind.extra,
                 exceptionId: e.id,
+                extraType:
+                    e.extraType == ExtraType.makeup ? ExtraType.makeup : null,
               ),
             );
           }
@@ -544,4 +604,114 @@ class FakeScheduleRepository implements ScheduleRepository {
     store.notify();
     return before - store.exceptions.length;
   }
+}
+
+/// Stored holidays (schema v3) over the shared [FakeStructureStore]: create /
+/// update cancel the covered regular classes in range (reason `holiday`, the
+/// holiday's id), delete / update take exactly those back. No held-class or
+/// reschedule handling (the drift repository is tested for that).
+class FakeHolidaysRepository implements HolidaysRepository {
+  FakeHolidaysRepository([FakeStructureStore? store])
+      : store = store ?? FakeStructureStore();
+
+  final FakeStructureStore store;
+
+  List<Holiday> _sorted() => List<Holiday>.of(store.holidays)
+    ..sort((a, b) => b.start.compareTo(a.start));
+
+  @override
+  Stream<List<Holiday>> watchAll() => store.watch(_sorted);
+
+  @override
+  Future<List<Holiday>> getAll() async => _sorted();
+
+  @override
+  Future<Holiday?> getById(String id) async {
+    for (final h in store.holidays) {
+      if (h.id == id) return h;
+    }
+    return null;
+  }
+
+  Holiday _from(String id, HolidayDraft d) => Holiday(
+        id: id,
+        start: d.start,
+        end: d.end,
+        scope: d.scope,
+        reason: d.reason,
+        batchIds: d.scope == HolidayScope.custom ? d.batchIds : const <String>{},
+      );
+
+  int _apply(Holiday h) {
+    var n = 0;
+    final res = ScheduleEngine.expand(
+      range: DateRange(h.start, h.end),
+      batches: [
+        for (final bs in store.schedules())
+          if (h.covers(bs.batch)) bs,
+      ],
+    );
+    for (final o in res.occurrences) {
+      final slotId = o.slotId;
+      if (o.kind != OccurrenceKind.regular || slotId == null) continue;
+      store.exceptions.add(ScheduleException(
+        id: Ids.exceptionForOcc(o.occ),
+        batchId: o.batchId,
+        kind: ExceptionKind.cancel,
+        slotId: slotId,
+        originalDate: o.date,
+        reason: CancelReason.holiday,
+        reasonText: h.reason,
+        holidayId: h.id,
+      ));
+      n++;
+    }
+    return n;
+  }
+
+  void _revert(String id) =>
+      store.exceptions.removeWhere((e) => e.holidayId == id);
+
+  @override
+  Future<String> create(HolidayDraft draft) async {
+    final id = store.nextId('hol');
+    final h = _from(id, draft);
+    store.holidays.add(h);
+    _apply(h);
+    store.notify();
+    return id;
+  }
+
+  @override
+  Future<void> update(String id, HolidayDraft draft) async {
+    store.holidays.removeWhere((h) => h.id == id);
+    _revert(id);
+    final h = _from(id, draft);
+    store.holidays.add(h);
+    _apply(h);
+    store.notify();
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    store.holidays.removeWhere((h) => h.id == id);
+    _revert(id);
+    store.notify();
+  }
+
+  @override
+  Future<int> previewCount(HolidayDraft draft, {String? replacingId}) async {
+    final res = ScheduleEngine.expand(
+      range: DateRange(draft.start, draft.end),
+      batches: [
+        for (final bs in store.schedules())
+          if (holidayCovers(draft.scope, draft.batchIds, bs.batch)) bs,
+      ],
+    );
+    return res.occurrences.where((o) => o.kind == OccurrenceKind.regular).length;
+  }
+
+  @override
+  Future<int> cancelledCount(String id) async =>
+      store.exceptions.where((e) => e.holidayId == id).length;
 }

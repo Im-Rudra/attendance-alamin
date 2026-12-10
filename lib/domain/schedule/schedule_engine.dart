@@ -29,6 +29,10 @@ import 'package:attendance_alamin/domain/schedule/schedule_models.dart';
 ///   (upstream ids are deterministic, so this only happens transiently).
 /// * Extras and rescheduled-in classes are one-offs; they are kept even on
 ///   dates before `batch.createdOn` (past exceptions record what happened).
+/// * Schema v3: a cancel that keeps a new date and times (a rescheduled class
+///   a holiday cancelled) reports `movedAway` on its original date and
+///   `cancelled` on its new date. Cancels carry their reason / holiday id,
+///   extras their [ExtraType].
 abstract final class ScheduleEngine {
   /// Half-open overlap: `a.start < b.end && b.start < a.end`.
   static bool overlaps(int aStart, int aEnd, int bStart, int bEnd) =>
@@ -373,7 +377,7 @@ abstract final class ScheduleEngine {
             kind: OccurrenceKind.regular,
             slotId: s.id,
           ));
-        } else if (ex.kind == ExceptionKind.cancel) {
+        } else if (ex.kind == ExceptionKind.cancel && !_hasNewTime(ex)) {
           out.cancelled.add(CancelledOccurrence(
             occ: occ,
             batchId: batch.id,
@@ -382,6 +386,9 @@ abstract final class ScheduleEngine {
             endMin: s.endMin,
             exceptionId: ex.id,
             note: ex.note,
+            reason: ex.reason,
+            reasonText: ex.reasonText,
+            holidayId: ex.holidayId,
           ));
         } else {
           final nd = ex.newDate;
@@ -401,9 +408,35 @@ abstract final class ScheduleEngine {
     }
 
     // Rescheduled-in: included when the NEW date is checked, even if the
-    // original date is not. Keeps the original occurrence identity.
+    // original date is not. Keeps the original occurrence identity. A
+    // cancelled reschedule is reported as cancelled on its new date.
     for (final entry in byOcc.entries) {
       final ex = entry.value;
+      if (ex.kind == ExceptionKind.cancel) {
+        final slot = slotsById[ex.slotId];
+        final od = ex.originalDate;
+        final nd = ex.newDate;
+        final ns = ex.newStartMin;
+        final ne = ex.newEndMin;
+        if (slot == null || od == null || nd == null || ns == null || ne == null) {
+          continue;
+        }
+        if (!_regularExists(slot, od, batch) || !dates.contains(nd)) continue;
+        out.cancelled.add(CancelledOccurrence(
+          occ: entry.key,
+          batchId: batch.id,
+          date: nd,
+          startMin: ns,
+          endMin: ne,
+          exceptionId: ex.id,
+          note: ex.note,
+          reason: ex.reason,
+          reasonText: ex.reasonText,
+          holidayId: ex.holidayId,
+          originalDate: od,
+        ));
+        continue;
+      }
       if (ex.kind != ExceptionKind.reschedule) continue;
       final slot = slotsById[ex.slotId];
       final od = ex.originalDate;
@@ -445,6 +478,7 @@ abstract final class ScheduleEngine {
         endMin: ne,
         kind: OccurrenceKind.extra,
         exceptionId: ex.id,
+        extraType: ex.extraType == ExtraType.makeup ? ExtraType.makeup : null,
       ));
     }
   }

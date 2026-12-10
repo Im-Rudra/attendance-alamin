@@ -27,6 +27,10 @@ abstract final class ErrorCodes {
   static const importCorrupt = 'importCorrupt';
   static const importMissingParent = 'importMissingParent';
   static const storageFailed = 'storageFailed';
+
+  /// Students, marks or dues on an admission batch (schema v3), or an
+  /// admission-only change on another kind of batch.
+  static const admissionBatch = 'admissionBatch';
   static const unknown = 'unknown';
 
   /// Every code above, in declaration order.
@@ -56,6 +60,7 @@ abstract final class ErrorCodes {
     importCorrupt,
     importMissingParent,
     storageFailed,
+    admissionBatch,
     unknown,
   ];
 }

@@ -4,6 +4,9 @@
 // save bar. Wide windows: a BhorFocusPage inside the shell (slim top bar with
 // the date switcher and actions, one centred column of rows, a sticky bottom
 // bar with the live counts and Save) and the desktop keys.
+// v1.1 item 2: a day / time with no scheduled class asks "Extra class ·
+// Make-up class"; a scheduled class has "Class didn't happen" (reasons), and
+// a cancelled class shows why instead of the roster (it keeps no attendance).
 
 import 'dart:async';
 
@@ -45,6 +48,7 @@ import 'package:attendance_alamin/features/attendance/widgets/roll_header.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_parts.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_row.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_skeleton.dart';
+import 'package:attendance_alamin/features/classes/classes_entry.dart';
 import 'package:attendance_alamin/features/students/students_entry.dart';
 import 'package:attendance_alamin/l10n/generated/app_localizations.dart';
 
@@ -139,6 +143,12 @@ class _RollEditorState extends ConsumerState<RollEditor> {
   /// and kept for the whole visit, so the roster never jumps under a tap.
   bool _showHint = false;
 
+  /// Extra or make-up (v1.1 item 2) of an unscheduled or extra class.
+  ExtraType _extraType = ExtraType.extra;
+
+  /// A cancel / undo-cancel is being written.
+  bool _cancelBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -216,7 +226,8 @@ class _RollEditorState extends ConsumerState<RollEditor> {
           : await ref.read(enrollmentsRepositoryProvider).rosterOn(widget.batchId, date);
       final String draftOcc = occurrence?.occ ?? 'adhoc.${widget.batchId}.${date.toCompact()}';
       String? rawDraft;
-      if (saved == null) {
+      // A cancelled class keeps no marks, so no draft comes back for it.
+      if (saved == null && !cancelled) {
         rawDraft = draftOcc == draftGuess
             ? firstDraft
             : await ref.read(localMetaRepositoryProvider).getRaw(LocalMetaKeys.rollCallDraft(draftOcc));
@@ -232,6 +243,8 @@ class _RollEditorState extends ConsumerState<RollEditor> {
         endMin: occurrence?.endMin ?? times.end,
         occurrence: occurrence,
         cancelled: cancelled,
+        cancelReason: cancelled ? info?.cancelReason : null,
+        cancelReasonText: cancelled ? info?.cancelReasonText : null,
       );
 
       final Map<String, AttendanceStatus> initial = <String, AttendanceStatus>{};
@@ -253,7 +266,10 @@ class _RollEditorState extends ConsumerState<RollEditor> {
       }
 
       final LocalDate today = ref.read(todayProvider);
-      final bool readOnly = bs.batch.archived || date.isAfter(today);
+      // A cancelled class keeps no attendance: until the cancellation is
+      // undone there is nothing to mark (an old roll call saved on it still
+      // opens as it was).
+      final bool readOnly = bs.batch.archived || date.isAfter(today) || (cancelled && saved == null);
       final Map<String, int> rolls = <String, int>{};
       for (var i = 0; i < roster.length; i++) {
         rolls[roster[i].id] = int.tryParse(AppFormat.toAsciiDigits(roster[i].roll ?? '')) ?? (i + 1);
@@ -284,6 +300,7 @@ class _RollEditorState extends ConsumerState<RollEditor> {
         _prevUnmarked = prevUnmarked;
         _c = controller;
         _showHint = saved == null && !readOnly && roster.isNotEmpty;
+        _extraType = (occurrence?.isMakeup ?? false) ? ExtraType.makeup : _extraType;
       });
       if (target.adHoc && !readOnly) unawaited(_recheck());
     } on Object catch (e) {
@@ -413,6 +430,7 @@ class _RollEditorState extends ConsumerState<RollEditor> {
         startMin: t.startMin,
         endMin: t.endMin,
         statuses: statuses,
+        extraType: _extraType,
       );
       final Occurrence created = Occurrence(
         occ: occ,
@@ -422,6 +440,7 @@ class _RollEditorState extends ConsumerState<RollEditor> {
         endMin: t.endMin,
         kind: OccurrenceKind.extra,
         exceptionId: occ.startsWith('x.') ? occ.substring(2) : null,
+        extraType: _extraType == ExtraType.makeup ? ExtraType.makeup : null,
       );
       next = t.copyWith(occurrence: created);
       if (note != null) {
@@ -441,6 +460,105 @@ class _RollEditorState extends ConsumerState<RollEditor> {
     } else {
       _target = next;
     }
+  }
+
+  // ---- extra / make-up, class didn't happen (v1.1 item 2) ---------------
+
+  /// The choice card: before the first save it only changes what the save
+  /// creates; a saved extra class is relabelled at once.
+  Future<void> _setKind(ExtraType type) async {
+    final RollTarget? t = _target;
+    if (t == null || type == _extraType) return;
+    final ExtraType before = _extraType;
+    setState(() => _extraType = type);
+    final Occurrence? o = t.occurrence;
+    if (o == null) return;
+    try {
+      await ref.read(scheduleRepositoryProvider).setExtraType(o.occ, type);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _extraType = before);
+      BhorToast.show(context, message: errorText(context.l10n, e), tone: BhorTone.danger);
+    }
+  }
+
+  /// A regular or moved class that has not been cancelled yet.
+  bool _canCancel(RollTarget t) {
+    final Occurrence? o = t.occurrence;
+    return !t.batch.archived && !t.cancelled && o != null && o.kind != OccurrenceKind.extra;
+  }
+
+  /// "Class didn't happen ▾": the reasons menu at [anchor], then the cancel.
+  Future<void> _didntHappen(BuildContext anchor) async {
+    final RollTarget? t = _target;
+    if (t == null || !_canCancel(t) || _cancelBusy) return;
+    final CancelChoice? choice = await showCancelReasonMenu(context, anchor: anchor.mounted ? anchor : null);
+    if (choice == null || !mounted) return;
+    await _cancelClass(choice);
+  }
+
+  /// Cancels the class with [choice]. A cancelled class keeps no attendance:
+  /// a saved roll call of it is removed (after asking), an unsaved draft is
+  /// dropped. The toast's Undo brings the class back.
+  Future<void> _cancelClass(CancelChoice choice) async {
+    final RollTarget? t = _target;
+    final RollCallController? c = _c;
+    final String? occ = t?.occurrence?.occ;
+    if (t == null || c == null || occ == null) return;
+    final l10n = context.l10n;
+    final AttendanceRepository attendance = ref.read(attendanceRepositoryProvider);
+    final ScheduleRepository scheduleRepo = ref.read(scheduleRepositoryProvider);
+    if (c.saved) {
+      final bool yes = await showBhorConfirm(
+        context,
+        title: l10n.rollCancelSavedTitle,
+        message: l10n.rollCancelSavedBody,
+        confirmLabel: l10n.rollCancelSavedConfirm,
+        destructive: true,
+      );
+      if (!yes || !mounted) return;
+    }
+    setState(() => _cancelBusy = true);
+    try {
+      await _settle(c);
+      if (c.saved) await attendance.deleteSession(occ);
+      await scheduleRepo.cancel(occ, reason: choice.reason, reasonText: choice.text);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _cancelBusy = false);
+        BhorToast.show(context, message: errorText(l10n, e), tone: BhorTone.danger);
+      }
+      return;
+    }
+    if (!mounted) return;
+    c.discardDraft();
+    _cancelBusy = false;
+    BhorToast.show(
+      context,
+      message: l10n.clsCancelledSnack,
+      duration: const Duration(seconds: 8),
+      actionLabel: l10n.commonUndo,
+      onAction: () => unawaited(_undoCancel(occ, scheduleRepo)),
+    );
+    _reloadRoster();
+  }
+
+  /// Takes a cancellation back (clash-checked) and reopens the roll call.
+  /// [repo] is passed in: the toast's Undo may run after this page closed.
+  Future<void> _undoCancel(String occ, ScheduleRepository repo) async {
+    if (mounted) setState(() => _cancelBusy = true);
+    try {
+      await repo.restore(occ);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _cancelBusy = false);
+        BhorToast.show(context, message: errorText(context.l10n, e), tone: BhorTone.danger);
+      }
+      return;
+    }
+    if (!mounted) return;
+    _cancelBusy = false;
+    if (_target?.occurrence?.occ == occ) _reloadRoster();
   }
 
   // ---- ad-hoc class time -----------------------------------------------
@@ -979,11 +1097,15 @@ class _RollEditorState extends ConsumerState<RollEditor> {
 
     // Every quiet note of the screen is ONE compact line (review R2); only
     // the warnings stand apart.
+    // A cancelled class without a roll call: the reason card replaces the
+    // roster (it keeps no attendance).
+    final bool cancelledView = t.cancelled && !c.saved;
+    final Occurrence? occurrence = t.occurrence;
+    final bool extraClass = t.adHoc || occurrence?.kind == OccurrenceKind.extra;
     final List<String> info = <String>[
       if (archived) l10n.rollBannerArchived,
       if (!future && past) l10n.rollBannerPast,
-      if (t.cancelled) l10n.rollBannerCancelled,
-      if (t.adHoc && !c.readOnly) l10n.rollBannerAdHoc,
+      if (t.cancelled && !cancelledView) l10n.rollBannerCancelled,
       if (c.restoredFromDraft && !c.saved) l10n.rollBannerDraft,
       if (c.note != null) l10n.rollNoteLabel(c.note!),
       if (_showHint && !c.readOnly && c.students.isNotEmpty) l10n.rollHintAllPresent,
@@ -1007,6 +1129,19 @@ class _RollEditorState extends ConsumerState<RollEditor> {
       if (future)
         _gap(RollBanner(icon: BhorIcons.holiday, text: l10n.rollBannerFuture, tone: RollBannerTone.warning)),
       if (info.isNotEmpty) _gap(RollNotice(lines: info)),
+      if (cancelledView)
+        _gap(RollCancelledCard(
+          label: cancelledLabel(l10n, t.cancelReason, t.cancelReasonText),
+          onUndo: (archived || _cancelBusy || occurrence == null)
+              ? null
+              : () => unawaited(_undoCancel(occurrence.occ, ref.read(scheduleRepositoryProvider))),
+        )),
+      if (extraClass && !c.readOnly)
+        _gap(RollKindCard(
+          value: _extraType,
+          unscheduled: t.adHoc,
+          onChanged: c.saving ? null : (ExtraType v) => unawaited(_setKind(v)),
+        )),
       if (t.adHoc && !c.readOnly) ...<Widget>[
         _gap(AdHocTimeCard(
           startMin: t.startMin,
@@ -1035,7 +1170,9 @@ class _RollEditorState extends ConsumerState<RollEditor> {
     ];
 
     Widget roster;
-    if (c.students.isEmpty) {
+    if (cancelledView) {
+      roster = const SizedBox.shrink();
+    } else if (c.students.isEmpty) {
       roster = Padding(
         padding: const EdgeInsets.symmetric(vertical: BhorSpace.s24),
         child: BhorEmptyState(
@@ -1077,7 +1214,7 @@ class _RollEditorState extends ConsumerState<RollEditor> {
     }
 
     // Phones show icon-only toggles: a one-line legend says what they mean.
-    if (!dense && rows.isNotEmpty && !c.readOnly) {
+    if (!dense && rows.isNotEmpty && !c.readOnly && !cancelledView) {
       roster = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[const RollLegend(), roster],
@@ -1086,7 +1223,7 @@ class _RollEditorState extends ConsumerState<RollEditor> {
 
     // Students who joined after this date are not on its roster: one quiet
     // line says so, "Show" lists them.
-    if (_late.isNotEmpty) {
+    if (_late.isNotEmpty && !cancelledView) {
       roster = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1100,12 +1237,25 @@ class _RollEditorState extends ConsumerState<RollEditor> {
     }
 
     final bool canDelete = !c.readOnly && c.saved && !t.adHoc;
+    final bool canCancel = _canCancel(t);
     final Widget content;
     if (wide) {
       final Widget actions = Builder(
         builder: (BuildContext bc) => Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            if (canCancel)
+              Builder(
+                builder: (BuildContext dc) => BhorButton(
+                  key: const ValueKey<String>('roll-didnt-happen'),
+                  label: l10n.clsDidntHappen,
+                  trailingIcon: BhorIcons.chevronDown,
+                  variant: BhorButtonVariant.ghost,
+                  size: BhorButtonSize.sm,
+                  loading: _cancelBusy,
+                  onPressed: _cancelBusy ? null : () => unawaited(_didntHappen(dc)),
+                ),
+              ),
             if (!c.readOnly)
               BhorIconButton(
                 semanticLabel: l10n.commonUndo,
@@ -1166,7 +1316,13 @@ class _RollEditorState extends ConsumerState<RollEditor> {
         ),
         actions: <Widget>[actions],
         onBack: _goBack,
-        summary: c.students.isEmpty
+        summary: cancelledView
+            ? BhorTag(
+                label: cancelledLabel(l10n, t.cancelReason, t.cancelReasonText),
+                tone: BhorTone.danger,
+                icon: BhorIcons.absent,
+              )
+            : c.students.isEmpty
             ? stateLine
             : Wrap(
                 spacing: BhorSpace.s12,
@@ -1187,12 +1343,12 @@ class _RollEditorState extends ConsumerState<RollEditor> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           _titleText(context, t, b.type.title),
-          stateLine,
+          if (!cancelledView) stateLine,
         ],
       );
       // The menu only earns its place when it has more than the note: a saved
       // roll call can also be deleted. Otherwise "note" is a direct button.
-      final Widget menu = canDelete
+      final Widget menu = (canDelete || canCancel)
           ? Builder(
               builder: (BuildContext bc) => BhorIconButton(
                 semanticLabel: l10n.commonMore,
@@ -1226,7 +1382,7 @@ class _RollEditorState extends ConsumerState<RollEditor> {
                 icon: BhorIcons.undo,
                 onPressed: c.canUndo ? c.undo : null,
               ),
-            if (!c.readOnly) menu,
+            if (!c.readOnly || canCancel) menu,
           ],
         ),
         body: BhorStaggerScope(
@@ -1302,11 +1458,19 @@ class _RollEditorState extends ConsumerState<RollEditor> {
       context,
       anchor: anchor,
       items: <BhorMenuItem>[
-        BhorMenuItem(
-          icon: BhorIcons.notes,
-          label: l10n.rollMenuNote,
-          onTap: () => unawaited(_editNote(anchor)),
-        ),
+        if (!c.readOnly)
+          BhorMenuItem(
+            icon: BhorIcons.notes,
+            label: l10n.rollMenuNote,
+            onTap: () => unawaited(_editNote(anchor)),
+          ),
+        if (_canCancel(t))
+          BhorMenuItem(
+            key: const Key('roll-menu-didnt-happen'),
+            icon: BhorIcons.holiday,
+            label: l10n.clsDidntHappen,
+            onTap: () => unawaited(_didntHappen(anchor)),
+          ),
         if (canDelete)
           BhorMenuItem(
             icon: BhorIcons.delete,

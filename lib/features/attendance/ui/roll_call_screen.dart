@@ -1,7 +1,9 @@
 // RollCallScreen (route /rollcall/:occ, root navigator): the roll call of one
 // class occurrence (notification and Today deep link target). It finds the
 // batch and date of the occurrence, then hands over to [RollCallPage], which
-// also serves the batch launcher (batch + date, no occurrence yet).
+// also serves the batch launcher (batch + date, no occurrence yet). An
+// admission batch (v1.1 item 12) gets the "class held" screen instead of a
+// student list.
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +16,9 @@ import 'package:attendance_alamin/app/providers/schedule_providers.dart';
 import 'package:attendance_alamin/app/shell/stub_screen.dart';
 import 'package:attendance_alamin/core/time/local_date.dart';
 import 'package:attendance_alamin/data/repositories/attendance_repository.dart';
+import 'package:attendance_alamin/domain/schedule/schedule_models.dart';
 import 'package:attendance_alamin/features/attendance/controllers/roll_models.dart';
+import 'package:attendance_alamin/features/attendance/widgets/admission_held_view.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_editor.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_skeleton.dart';
 import 'package:attendance_alamin/features/attendance/widgets/session_chooser_sheet.dart';
@@ -142,9 +146,41 @@ class _RollCallPageState extends ConsumerState<RollCallPage> {
           choicesFor(batchId: widget.batchId, plan: plan, summaries: summaries),
     );
     final List<SessionChoice>? choices = async.value;
+    // Admission batches have no students: they open the "class held" screen.
+    // Null while the schedules are still loading.
+    final List<BatchSchedule>? schedules = ref.watch(schedulesProvider).value;
+    bool? admission;
+    if (schedules != null) {
+      admission = false;
+      for (final BatchSchedule s in schedules) {
+        if (s.batch.id == widget.batchId) admission = s.batch.isAdmission;
+      }
+    }
+    Widget held(String? occ) => AdmissionHeldView(
+          key: ValueKey<String>('held|${_date.toIso()}|${occ ?? 'adhoc'}'),
+          batchId: widget.batchId,
+          date: _date,
+          occ: occ,
+          choices: choices ?? const <SessionChoice>[],
+          onDate: _goTo,
+          onPick: (String o) => setState(() {
+            _occ = o;
+            _resolved = true;
+          }),
+          returnTo: widget.returnTo,
+        );
+    if (admission == null) {
+      return StubScreen(
+        name: l10n.shellTitleRollCall,
+        icon: BhorIcons.rollCall,
+        fullScreen: true,
+        body: const RollSkeleton(),
+      );
+    }
     // A known class needs no chooser: open its roster at once and let the
     // class chips (2+ classes that day) fill in when the day plan is ready.
     if (_resolved && _occ != null) {
+      if (admission) return held(_occ);
       return RollEditor(
         key: ValueKey<String>('${_date.toIso()}|$_occ'),
         batchId: widget.batchId,
@@ -175,6 +211,7 @@ class _RollCallPageState extends ConsumerState<RollCallPage> {
         body: choices.length > 1 ? const SizedBox.shrink() : const RollSkeleton(),
       );
     }
+    if (admission) return held(_occ);
     return RollEditor(
       key: ValueKey<String>('${_date.toIso()}|${_occ ?? 'adhoc'}'),
       batchId: widget.batchId,

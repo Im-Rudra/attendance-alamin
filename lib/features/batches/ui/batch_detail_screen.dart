@@ -24,6 +24,7 @@ import 'package:attendance_alamin/domain/models/enrollment.dart';
 import 'package:attendance_alamin/domain/models/fee_period.dart';
 import 'package:attendance_alamin/domain/models/place.dart';
 import 'package:attendance_alamin/domain/models/subject.dart';
+import 'package:attendance_alamin/features/admission/ui/admission_detail_screen.dart';
 import 'package:attendance_alamin/features/attendance/attendance_entry.dart';
 import 'package:attendance_alamin/features/batches/batches_entry.dart';
 import 'package:attendance_alamin/features/batches/controllers/batch_providers.dart';
@@ -36,6 +37,7 @@ import 'package:attendance_alamin/features/batches/widgets/delete_batch.dart';
 import 'package:attendance_alamin/features/dues/dues_entry.dart';
 import 'package:attendance_alamin/features/extras/extras_entry.dart';
 import 'package:attendance_alamin/features/extras/ui/bulk_add_screen.dart';
+import 'package:attendance_alamin/features/extras/ui/holiday_form.dart';
 import 'package:attendance_alamin/features/schedule/schedule_entry.dart';
 import 'package:attendance_alamin/features/students/students_entry.dart';
 
@@ -73,6 +75,13 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
             batchId: widget.batchId,
           )),
         ),
+        if (!b.archived)
+          BhorMenuItem(
+            key: const Key('batch-holiday'),
+            icon: BhorIcons.holiday,
+            label: b.isTuition ? l10n.extraHolForTuition : l10n.extraHolForBatch,
+            onTap: () => showHolidayPanel(context, batchId: widget.batchId),
+          ),
         if (b.archived)
           BhorMenuItem(
             icon: BhorIcons.archive,
@@ -131,6 +140,9 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
         if (b == null) {
           return frame(body: BhorEmptyState(icon: BhorIcons.search, title: l10n.errNotFound));
         }
+        // An admission batch has no students, roll call or fees: its own
+        // page (pay, the month's classes held and earnings).
+        if (b.isAdmission) return AdmissionDetailView(batch: b, embedded: embedded);
         final bool compact = !WindowClass.of(context).usesRail;
         // Phones: a FAB on the Students tab. Desktop: the header actions are
         // the same on every tab (review B3), "Add student" always among them.

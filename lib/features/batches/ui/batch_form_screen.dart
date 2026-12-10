@@ -4,7 +4,9 @@
 // in plain words, default = last used; a fee change asks "কোন মাস থেকে?".
 // The same form makes a private tuition (item 1): a unique name / ID
 // (inline error), an optional subject, weekly slots, and students picked or
-// typed right here.
+// typed right here. It also makes an admission batch (v1.1 item 12): a name,
+// an optional subject, how the teacher is paid (per class or monthly), weekly
+// days or "No fixed days", and no students.
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -54,6 +56,7 @@ import 'package:attendance_alamin/l10n/generated/app_localizations.dart';
 /// Title of the batch / tuition form.
 String batchFormTitle(AppLocalizations l10n, {required bool editing, required BatchKind kind}) {
   if (kind == BatchKind.tuition) return editing ? l10n.batchEditTuitionTitle : l10n.batchNewTuition;
+  if (kind == BatchKind.admission) return editing ? l10n.batchAdmEditTitle : l10n.batchAdmNew;
   return editing ? l10n.shellTitleBatchEdit : l10n.shellTitleBatchNew;
 }
 
@@ -114,6 +117,12 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
   final TuitionStudentsDraft _students = TuitionStudentsDraft();
 
   BillingType _billing = BillingType.prepaid;
+
+  /// Admission batches: how the teacher is paid ([_fee] holds the amount:
+  /// per class or per month) and whether the classes have weekly days.
+  AdmissionPayType _pay = AdmissionPayType.perClass;
+  AdmissionPayType _seedPay = AdmissionPayType.perClass;
+  bool _noFixedDays = false;
   List<SlotDraft> _slots = const <SlotDraft>[];
   SlotCheckResult _check = const SlotCheckResult();
 
@@ -141,22 +150,32 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
 
   BatchKind get _kind => _batch?.kind ?? widget.kind;
   bool get _tuition => _kind == BatchKind.tuition;
+  bool get _admission => _kind == BatchKind.admission;
+
+  /// A tuition and an admission batch are named first; their subject is
+  /// optional and their name must be unique among their kind.
+  bool get _namedFirst => _tuition || _admission;
+
+  /// An admission batch without weekly days (create only).
+  bool get _noDays => _admission && !_editing && _noFixedDays;
 
   /// True once anything differs from where the form started.
   bool get _isDirty {
     if (!_loaded) return false;
     if (_name.text != _seedName || _notes.text != _seedNotes || _fee.text != _seedFee) return true;
     if (_billing != _seedBilling) return true;
+    if (_admission && _pay != _seedPay) return true;
+    if (_noDays) return true;
     if (_placeId != _seedPlace) return true;
     if (!_editing && (_subject.text.trim().isNotEmpty || _slots.isNotEmpty)) return true;
     if (!_editing && !_students.isEmpty) return true;
     return false;
   }
 
-  /// Another tuition already has the typed name (live list; the save checks
-  /// the repository again).
+  /// Another tuition (admission batch) already has the typed name (live
+  /// list; the save checks the repository again).
   bool _nameTaken(List<Batch> every) =>
-      _tuition && isBatchNameTaken(every, _name.text, kind: BatchKind.tuition, excludeId: widget.batchId);
+      _namedFirst && isBatchNameTaken(every, _name.text, kind: _kind, excludeId: widget.batchId);
 
   void _syncDirty() {
     final bool d = _isDirty;
@@ -207,8 +226,9 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     if (!mounted) return;
     final Batch? b = seed.batch;
     if (b == null) {
-      // A tuition has no default name: the teacher gives it its own.
-      if (!seed.notFound && widget.kind != BatchKind.tuition) {
+      // A tuition or an admission batch has no default name: the teacher
+      // gives it its own.
+      if (!seed.notFound && widget.kind == BatchKind.batch) {
         _name.text = context.l10n.batchDefaultName(context.fmt.number(seed.batchCount + 1));
       }
     } else {
@@ -217,6 +237,14 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
       final int? fee = seed.fee;
       _fee.text = fee == null ? '' : context.fmt.digits(fee.toString());
       _subject.text = seed.subjectName;
+      if (b.isAdmission) {
+        _pay = b.payType ?? AdmissionPayType.monthly;
+        _seedPay = _pay;
+        if (_pay == AdmissionPayType.perClass) {
+          final int? rate = b.perClassRate;
+          _fee.text = rate == null ? '' : context.fmt.digits(rate.toString());
+        }
+      }
     }
     final String place = b?.placeId ?? _newBatchPlace();
     setState(() {
@@ -257,6 +285,18 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     }
   }
 
+  /// The admission pay amount (per class or per month); null when blank, 0
+  /// or not an amount.
+  int? _admAmount() {
+    if (_fee.text.trim().isEmpty) return null;
+    try {
+      final int v = Validators.amount(_fee.text);
+      return v > 0 ? v : null;
+    } on ValidationException {
+      return null;
+    }
+  }
+
   String? _feeError() {
     if (_fee.text.trim().isEmpty) return null;
     try {
@@ -273,12 +313,18 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     // Editing: Save stays off until something changed (review B9).
     if (_editing && !_isDirty) return l10n.schedReasonNoChange;
     // A tuition's subject is optional.
-    if (!_editing && !_tuition && _subject.text.trim().isEmpty) return l10n.batchReasonSubject;
+    if (!_editing && !_namedFirst && _subject.text.trim().isEmpty) return l10n.batchReasonSubject;
     if (_name.text.trim().isEmpty) return _tuition ? l10n.batchReasonTuitionName : l10n.batchReasonName;
     if (_nameTaken(every)) return l10n.batchReasonNameTaken;
-    if (_parsedFee() == null) return l10n.batchReasonFee;
-    if (!_editing && _slots.isEmpty) return l10n.batchReasonSlots;
-    if (!_editing && !_check.ok) return l10n.batchReasonClash;
+    if (_admission) {
+      if (_admAmount() == null) return l10n.batchAdmReasonAmount;
+    } else if (_parsedFee() == null) {
+      return l10n.batchReasonFee;
+    }
+    if (!_editing && !_noDays && _slots.isEmpty) {
+      return _admission ? l10n.batchAdmReasonSlots : l10n.batchReasonSlots;
+    }
+    if (!_editing && !_noDays && !_check.ok) return l10n.batchReasonClash;
     if (!_editing && _tuition) return _students.reason(l10n);
     return null;
   }
@@ -310,11 +356,13 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     final GoRouter? router = GoRouter.maybeOf(context);
     try {
       // The live list can lag a moment: ask the repository before writing.
-      if (_tuition &&
+      if (_namedFirst &&
           await ref
               .read(batchesRepositoryProvider)
-              .isNameTaken(_name.text, kind: BatchKind.tuition, excludeId: widget.batchId)) {
-        if (mounted) setState(() => _error = l10n.batchTuitionNameTaken);
+              .isNameTaken(_name.text, kind: _kind, excludeId: widget.batchId)) {
+        if (mounted) {
+          setState(() => _error = _admission ? l10n.batchAdmNameTaken : l10n.batchTuitionNameTaken);
+        }
         return;
       }
       if (!mounted) return;
@@ -372,8 +420,9 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
   Future<String> _saveCreate() async {
     final SubjectsRepository subjects = ref.read(subjectsRepositoryProvider);
     final String subjectId;
-    if (_tuition && _subject.text.trim().isEmpty) {
-      // A tuition without a subject uses the hidden "no subject" row.
+    if (_namedFirst && _subject.text.trim().isEmpty) {
+      // A tuition / admission batch without a subject uses the hidden "no
+      // subject" row.
       subjectId = kNoSubjectId;
     } else {
       final String subjectText = Validators.name(_subject.text);
@@ -382,17 +431,23 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     }
     final LocalDate today = ref.read(todayProvider);
     final String notes = _notes.text.trim();
+    final bool admission = _admission;
+    final int amount = admission ? (_admAmount() ?? 0) : (_parsedFee() ?? 0);
+    final bool perClass = admission && _pay == AdmissionPayType.perClass;
     return ref.read(batchesRepositoryProvider).create(BatchDraft(
           subjectId: subjectId,
           name: Validators.name(_name.text),
           billingType: _billing,
-          monthlyFee: _parsedFee() ?? 0,
+          // Admission: the monthly amount is the fee row; per class has none.
+          monthlyFee: perClass ? 0 : amount,
           feeFrom: today.yearMonth,
-          slots: _slots,
+          slots: _noDays ? const <SlotDraft>[] : _slots,
           slotsFrom: today,
           notes: notes.isEmpty ? null : notes,
           kind: _kind,
           placeId: _placeId,
+          payType: admission ? _pay : null,
+          perClassRate: perClass ? amount : null,
         ));
   }
 
@@ -425,10 +480,39 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     }
   }
 
+  /// Name, notes and place: the same for every kind.
+  Future<void> _saveCommon(Batch batch, BatchesRepository repo) async {
+    final String name = Validators.name(_name.text);
+    if (name != batch.name) await repo.rename(batch.id, name);
+    final String notes = _notes.text.trim();
+    final String? newNotes = notes.isEmpty ? null : notes;
+    if (newNotes != batch.notes) await repo.setNotes(batch.id, newNotes);
+    final String? place = _placeId;
+    if (place != null && place != batch.placeId) await repo.setPlace(batch.id, place);
+  }
+
+  /// An admission batch: the pay type / rate, and a new monthly amount from
+  /// this month on (it has no students, so no "from which month" question).
+  Future<void> _saveAdmissionEdit(Batch batch, BatchesRepository repo) async {
+    final int amount = _admAmount() ?? 0;
+    final LocalDate today = ref.read(todayProvider);
+    await _saveCommon(batch, repo);
+    final AdmissionPayType oldPay = batch.payType ?? AdmissionPayType.monthly;
+    final bool perClass = _pay == AdmissionPayType.perClass;
+    if (_pay != oldPay || (perClass && amount != batch.perClassRate)) {
+      await repo.setAdmissionPay(batch.id, payType: _pay, perClassRate: perClass ? amount : null);
+    }
+    if (!perClass && amount != _oldFee) await repo.setFee(batch.id, amount, today.yearMonth);
+  }
+
   /// False when the teacher backed out of the fee-month sheet.
   Future<bool> _saveEdit() async {
     final Batch batch = _batch!;
     final BatchesRepository repo = ref.read(batchesRepositoryProvider);
+    if (batch.isAdmission) {
+      await _saveAdmissionEdit(batch, repo);
+      return true;
+    }
     final int newFee = _parsedFee() ?? 0;
     final int? oldFee = _oldFee;
     final LocalDate today = ref.read(todayProvider);
@@ -454,14 +538,8 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     } else if (oldFee == null) {
       from = today.yearMonth;
     }
-    final String name = Validators.name(_name.text);
-    if (name != batch.name) await repo.rename(batch.id, name);
+    await _saveCommon(batch, repo);
     if (_billing != batch.billingType) await repo.setBillingType(batch.id, _billing);
-    final String notes = _notes.text.trim();
-    final String? newNotes = notes.isEmpty ? null : notes;
-    if (newNotes != batch.notes) await repo.setNotes(batch.id, newNotes);
-    final String? place = _placeId;
-    if (place != null && place != batch.placeId) await repo.setPlace(batch.id, place);
     if (from != null) await repo.setFee(batch.id, newFee, from);
     return true;
   }
@@ -550,6 +628,76 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     );
   }
 
+  /// "No fixed days" switch of a new admission batch.
+  Widget _noFixedDaysRow(BuildContext context) {
+    final l10n = context.l10n;
+    final BhorThemeData th = context.bhor;
+    return Row(
+      key: const Key('batch-form-no-days'),
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(l10n.batchAdmNoFixedDays, style: th.type.bodyStrong),
+              const SizedBox(height: 2),
+              Text(l10n.batchAdmNoFixedDaysHelp, style: th.type.meta),
+            ],
+          ),
+        ),
+        const SizedBox(width: BhorSpace.s12),
+        BhorSwitch(
+          key: const Key('batch-form-no-days-switch'),
+          value: _noFixedDays,
+          semanticLabel: l10n.batchAdmNoFixedDays,
+          onChanged: (bool v) => setState(() => _noFixedDays = v),
+        ),
+      ],
+    );
+  }
+
+  /// Admission pay: per class (rate) or monthly (amount), then the amount.
+  Widget _paySection(BuildContext context) {
+    final l10n = context.l10n;
+    final BhorThemeData th = context.bhor;
+    final bool perClass = _pay == AdmissionPayType.perClass;
+    final String? error = _feeError();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text(l10n.batchAdmPayTitle, style: th.type.heading),
+        ),
+        const SizedBox(height: 8),
+        BhorSegmented<AdmissionPayType>(
+          key: const Key('batch-form-pay'),
+          segments: <BhorSegment<AdmissionPayType>>[
+            BhorSegment<AdmissionPayType>(AdmissionPayType.perClass, l10n.batchAdmPayPerClass),
+            BhorSegment<AdmissionPayType>(AdmissionPayType.monthly, l10n.batchAdmPayMonthly),
+          ],
+          value: _pay,
+          onChanged: (AdmissionPayType p) => setState(() => _pay = p),
+        ),
+        const SizedBox(height: 12),
+        BhorTextField(
+          key: const Key('batch-form-fee'),
+          controller: _fee,
+          keyboardType: TextInputType.number,
+          inputFormatters: <TextInputFormatter>[DigitsFormatter(context.fmt)],
+          textInputAction: TextInputAction.next,
+          label: perClass ? l10n.batchAdmRateLabel : l10n.batchAdmMonthlyLabel,
+          prefix: Text('৳ ', style: th.type.body.copyWith(color: th.colors.text2)),
+          error: error,
+          helper: error == null ? (perClass ? l10n.batchAdmRateHelp : l10n.batchAdmMonthlyHelp) : null,
+          tabular: true,
+        ),
+      ],
+    );
+  }
+
   Widget _form(BuildContext context) {
     final l10n = context.l10n;
     final BhorThemeData th = context.bhor;
@@ -558,8 +706,11 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
     final String? reason = _reason(every);
     final bool taken = _nameTaken(every);
     final bool tuition = _tuition;
-    // A tuition without a subject shows no subject field when edited.
-    final bool showSubject = !_editing || !tuition || (_batch?.hasSubject ?? true);
+    final bool admission = _admission;
+    final bool namedFirst = _namedFirst;
+    // A tuition / admission batch without a subject shows no subject field
+    // when edited.
+    final bool showSubject = !_editing || !namedFirst || (_batch?.hasSubject ?? true);
     final List<Subject> subjects = ref.watch(batchSubjectsProvider).value ?? const <Subject>[];
     final String typed = _subject.text.trim();
     final bool isNewSubject = !_editing &&
@@ -595,25 +746,25 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
       key: const Key('batch-form-name'),
       controller: _name,
       textInputAction: TextInputAction.next,
-      autofocus: tuition && !_editing,
+      autofocus: namedFirst && !_editing,
       label: tuition ? l10n.batchTuitionNameLabel : l10n.batchNameLabel,
-      hint: tuition ? l10n.batchTuitionNameHint : null,
-      error: taken ? l10n.batchTuitionNameTaken : null,
+      hint: tuition ? l10n.batchTuitionNameHint : (admission ? l10n.batchAdmNameHint : null),
+      error: taken ? (admission ? l10n.batchAdmNameTaken : l10n.batchTuitionNameTaken) : null,
       helper: tuition && !taken ? l10n.batchTuitionNameHelp : null,
     );
 
     final List<Widget> items = <Widget>[
                   // A tuition is named first: its name is what the teacher
                   // knows it by; the subject is optional.
-                  if (tuition) ...<Widget>[nameField, const SizedBox(height: 16)],
+                  if (namedFirst) ...<Widget>[nameField, const SizedBox(height: 16)],
                   if (showSubject)
                   BhorTextField(
                     key: const Key('batch-form-subject'),
                     controller: _subject,
                     readOnly: _editing,
                     textInputAction: TextInputAction.next,
-                    label: tuition ? l10n.batchSubjectOptional : l10n.batchSubjectLabel,
-                    hint: tuition ? l10n.batchSubjectOptionalHint : l10n.batchSubjectHint,
+                    label: namedFirst ? l10n.batchSubjectOptional : l10n.batchSubjectLabel,
+                    hint: namedFirst ? l10n.batchSubjectOptionalHint : l10n.batchSubjectHint,
                     helper: _editing ? l10n.batchSubjectLocked : null,
                   ),
                   if (!_editing) ...<Widget>[
@@ -645,7 +796,7 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
                     ],
                   ],
                   if (showSubject) const SizedBox(height: 16),
-                  if (!tuition) ...<Widget>[nameField, const SizedBox(height: 16)],
+                  if (!namedFirst) ...<Widget>[nameField, const SizedBox(height: 16)],
                   // Several places: where it meets (slips and reminders use
                   // that place's name, phone and address).
                   if (manyPlaces) ...<Widget>[
@@ -671,6 +822,12 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
                       child: Text(l10n.batchScheduleLabel, style: th.type.heading),
                     ),
                     const SizedBox(height: 8),
+                    // Admission: weekly days are optional.
+                    if (admission) ...<Widget>[
+                      _noFixedDaysRow(context),
+                      if (!_noFixedDays) const SizedBox(height: 8),
+                    ],
+                    if (!_noDays)
                     buildSlots(
                       context,
                       initial: _slots,
@@ -680,6 +837,10 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
                     ),
                   ],
                   const SizedBox(height: 16),
+                  if (admission) ...<Widget>[
+                    _paySection(context),
+                    const SizedBox(height: 16),
+                  ] else ...<Widget>[
                   BhorTextField(
                     key: const Key('batch-form-fee'),
                     controller: _fee,
@@ -700,6 +861,7 @@ class _BatchFormScreenState extends ConsumerState<BatchFormScreen> {
                   const SizedBox(height: 8),
                   BillingCards(value: _billing, onChanged: (BillingType t) => setState(() => _billing = t)),
                   const SizedBox(height: 16),
+                  ],
                   if (tuition && !_editing) ...<Widget>[
                     TuitionStudentsField(draft: _students),
                     const SizedBox(height: 16),

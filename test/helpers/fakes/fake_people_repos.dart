@@ -12,15 +12,18 @@ import 'package:attendance_alamin/core/errors/app_exception.dart';
 import 'package:attendance_alamin/core/ids/ids.dart';
 import 'package:attendance_alamin/core/time/local_date.dart';
 import 'package:attendance_alamin/core/time/year_month.dart';
+import 'package:attendance_alamin/data/repositories/admission_repository.dart';
 import 'package:attendance_alamin/data/repositories/attendance_repository.dart';
 import 'package:attendance_alamin/data/repositories/enrollments_repository.dart';
 import 'package:attendance_alamin/data/repositories/other_income_repository.dart';
 import 'package:attendance_alamin/data/repositories/payments_repository.dart';
 import 'package:attendance_alamin/data/repositories/students_repository.dart';
+import 'package:attendance_alamin/domain/admission/admission_summary.dart';
 import 'package:attendance_alamin/domain/attendance_stats/attendance_stats.dart';
 import 'package:attendance_alamin/domain/dues/dues_engine.dart';
 import 'package:attendance_alamin/domain/dues/dues_models.dart';
 import 'package:attendance_alamin/domain/models/attendance.dart';
+import 'package:attendance_alamin/domain/models/batch.dart';
 import 'package:attendance_alamin/domain/models/drafts.dart';
 import 'package:attendance_alamin/domain/models/enrollment.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
@@ -136,6 +139,7 @@ class FakeStudentsRepository with _FakeBase implements StudentsRepository {
         leftDate: clearLeft ? null : (leftDate ?? s.leftDate),
         notes: s.notes,
         hasPhoto: hasPhoto ?? s.hasPhoto,
+        institution: s.institution,
       );
 
   @override
@@ -163,6 +167,14 @@ class FakeStudentsRepository with _FakeBase implements StudentsRepository {
   }
 
   @override
+  Stream<List<String>> watchInstitutions() => _watch(() =>
+      distinctInstitutions(<String?>[for (final s in students) s.institution]));
+
+  @override
+  Future<List<String>> institutions() async =>
+      distinctInstitutions(<String?>[for (final s in students) s.institution]);
+
+  @override
   Future<String> nextRoll() async {
     var max = 0;
     for (final s in students) {
@@ -188,6 +200,7 @@ class FakeStudentsRepository with _FakeBase implements StudentsRepository {
       guardianName: d.guardianName,
       guardianPhone: d.guardianPhone,
       notes: d.notes,
+      institution: d.institution,
     ));
     return id;
   }
@@ -209,6 +222,7 @@ class FakeStudentsRepository with _FakeBase implements StudentsRepository {
       leftDate: s.leftDate,
       notes: d.notes,
       hasPhoto: s.hasPhoto,
+      institution: d.institution,
     ));
   }
 
@@ -625,6 +639,9 @@ class FakeAttendanceRepository with _FakeBase implements AttendanceRepository {
   /// Occurrence ids whose cancel was removed by `removeCancel`.
   final List<String> uncancelled = [];
 
+  /// The extra / make-up label each ad-hoc roll call was saved with.
+  final Map<String, ExtraType> adHocTypes = {};
+
   void _save(AttendanceSession s, Map<String, AttendanceStatus> statuses) {
     sessions
       ..removeWhere((x) => x.id == s.id)
@@ -694,10 +711,12 @@ class FakeAttendanceRepository with _FakeBase implements AttendanceRepository {
     required int startMin,
     required int endMin,
     required Map<String, AttendanceStatus> statuses,
+    ExtraType extraType = ExtraType.extra,
   }) async {
     _write();
     final exceptionId = Ids.v4();
     final occ = OccId.extra(exceptionId);
+    adHocTypes[occ] = extraType;
     _save(
       AttendanceSession(
         id: Ids.sessionForOcc(occ),
@@ -794,4 +813,83 @@ class FakeOtherIncomeRepository with _FakeBase implements OtherIncomeRepository 
     items.removeWhere((i) => i.id == id);
     _changed();
   }
+}
+
+/// Admission batches (schema v3) over a [FakeAttendanceRepository]: "held" =
+/// a session with no marks. [batches] / [feesByBatch] feed the month summary
+/// (set them from the structure fakes, e.g. `store.batches` / `store.fees`).
+class FakeAdmissionRepository implements AdmissionRepository {
+  FakeAdmissionRepository(this.attendance,
+      {List<Batch> Function()? batches,
+      Map<String, List<FeePeriod>> Function()? feesByBatch})
+      : _batches = batches ?? (() => const <Batch>[]),
+        _fees = feesByBatch ?? (() => const <String, List<FeePeriod>>{});
+
+  final FakeAttendanceRepository attendance;
+  final List<Batch> Function() _batches;
+  final Map<String, List<FeePeriod>> Function() _fees;
+
+  @override
+  Future<void> markHeld(Occurrence occurrence) => attendance.saveRollCall(
+      occurrence: occurrence,
+      statuses: const <String, AttendanceStatus>{},
+      removeCancel: true);
+
+  @override
+  Future<String> markHeldAdHoc({
+    required String batchId,
+    required LocalDate date,
+    required int startMin,
+    required int endMin,
+  }) =>
+      attendance.saveAdHocRollCall(
+        batchId: batchId,
+        date: date,
+        startMin: startMin,
+        endMin: endMin,
+        statuses: const <String, AttendanceStatus>{},
+      );
+
+  @override
+  Future<void> unmarkHeld(String occ) => attendance.deleteSession(occ);
+
+  @override
+  Future<bool> isHeld(String occ) async =>
+      attendance.sessions.any((s) => s.id == Ids.sessionForOcc(occ));
+
+  @override
+  Stream<Set<String>> watchHeldOccs(
+          {required LocalDate from, required LocalDate to}) =>
+      attendance._watch(() {
+        final admission = {
+          for (final b in _batches())
+            if (b.isAdmission) b.id,
+        };
+        return <String>{
+          for (final s in attendance.sessions)
+            if (admission.contains(s.batchId) &&
+                !s.date.isBefore(from) &&
+                !s.date.isAfter(to))
+              s.occ,
+        };
+      });
+
+  AdmissionMonthSummary _build(YearMonth month, String? placeId) =>
+      buildAdmissionMonthSummary(
+        month: month,
+        batches: _batches(),
+        feesByBatch: _fees(),
+        sessions: attendance.sessions,
+        placeId: placeId,
+      );
+
+  @override
+  Stream<AdmissionMonthSummary> watchMonthSummary(YearMonth month,
+          {String? placeId}) =>
+      attendance._watch(() => _build(month, placeId));
+
+  @override
+  Future<AdmissionMonthSummary> monthSummary(YearMonth month,
+          {String? placeId}) async =>
+      _build(month, placeId);
 }

@@ -187,8 +187,9 @@ void main() {
       addTearDown(db.close);
 
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.first, 2);
-      expect(kCurrentSchemaVersion, 2);
+      // v1 files now go straight on to the current version (v3).
+      expect(version.data.values.first, kCurrentSchemaVersion);
+      expect(kCurrentSchemaVersion, 3);
 
       final Map<String, Map<String, Map<String, Object?>>> after = <String, Map<String, Map<String, Object?>>>{};
       for (final (String table, Map<String, Object?> row) in rows) {

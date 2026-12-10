@@ -15,6 +15,7 @@ import 'package:attendance_alamin/app/ds/foundation/bhor_interaction.dart';
 import 'package:attendance_alamin/app/ds/foundation/bhor_theme.dart';
 import 'package:attendance_alamin/app/ds/foundation/bhor_tokens.dart';
 import 'package:attendance_alamin/app/l10n/l10n_x.dart';
+import 'package:attendance_alamin/app/theme/brand_logo.dart';
 
 /// One destination of a [BhorBottomNav] / [BhorSidebar].
 class BhorNavItem {
@@ -366,8 +367,9 @@ class BhorBottomNav extends StatelessWidget {
   }
 }
 
-/// The solid brand mark: accent rounded square with the first grapheme of
-/// [brand] ("হা"). Usage: `BhorBrandMark(brand: 'হাজিরা খাতা')`.
+/// The brand mark: the app logo (stacked pages with ledger lines). [brand] is
+/// kept for callers and tests but no longer drawn. Usage:
+/// `BhorBrandMark(brand: 'হাজিরা খাতা')`.
 class BhorBrandMark extends StatelessWidget {
   const BhorBrandMark({super.key, required this.brand, this.size = 34});
 
@@ -375,24 +377,7 @@ class BhorBrandMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    final BhorThemeData b = context.bhor;
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: b.colors.accentFill,
-          borderRadius: BorderRadius.circular(size * 0.3),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          brand.characters.isEmpty ? '' : brand.characters.first,
-          style: b.type.heading.copyWith(color: b.colors.onAccentFill, height: 1.2, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ExcludeSemantics(child: BrandLogo(size: size));
 }
 
 /// Desktop sidebar: brand mark, nav items (h40 r12) with badges and an

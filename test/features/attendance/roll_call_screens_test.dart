@@ -372,6 +372,10 @@ void _expectCounts(String a, String b, String c, [String? d]) {
 
     await tester.tap(find.widgetWithText(BhorChip, '6:00–7:00 PM'));
     await tester.pumpAndSettle();
+    // An extra class shows the Extra / Make-up card above the roster (v1.1
+    // item 2), so the row may sit under the sticky bar on a phone.
+    await tester.ensureVisible(find.text('রহিম উদ্দিন'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('রহিম উদ্দিন'));
     await tester.pump();
     await tester.tap(find.text('Save attendance (3)'));
@@ -388,7 +392,9 @@ void _expectCounts(String a, String b, String c, [String? d]) {
     final SeededFakes f = seedFakes(withAttendance: false);
     await open(tester, const BatchRollCallLauncher(batchId: kBatPhysA, date: _friday), f);
 
-    expect(find.text('No class is scheduled at this time — it will be saved as an extra class'), findsOneWidget);
+    // The choice card, not a plain sentence (v1.1 item 2); Extra by default.
+    expect(find.byType(RollKindCard), findsOneWidget);
+    expect(find.text('No class is scheduled at this time. Save it as:'), findsOneWidget);
     expect(find.text('You are viewing attendance of a past day'), findsOneWidget);
     await tester.tap(find.text('Save attendance (3)'));
     await tester.pumpAndSettle();
@@ -396,6 +402,7 @@ void _expectCounts(String a, String b, String c, [String? d]) {
     expect(f.attendance.sessions, hasLength(1));
     final AttendanceSession s = f.attendance.sessions.single;
     expect(s.occ, startsWith('x.'));
+    expect(f.attendance.adHocTypes[s.occ], ExtraType.extra);
     expect(s.date, _friday);
     expect(s.startMin, kPhysStart);
     expect(s.endMin, kPhysEnd);
@@ -425,16 +432,26 @@ void _expectCounts(String a, String b, String c, [String? d]) {
     expect(save.onPressed, isNull);
   });
 
-  testWidgets('a cancelled class says so and saving removes the cancellation', (WidgetTester tester) async {
+  testWidgets('a cancelled class shows why instead of the roster; undo brings the roll call back',
+      (WidgetTester tester) async {
     final SeededFakes f = seedFakes(withAttendance: false);
     final String occ = physOcc('2026-11-21');
-    await f.schedule.cancel(occ);
+    await f.schedule.cancel(occ, reason: CancelReason.students);
     await open(tester, RollCallScreen(occ: occ), f);
 
-    expect(find.text('This class was cancelled — taking attendance removes the cancellation'), findsOneWidget);
+    // A cancelled class keeps no attendance (v1.1 item 2).
+    expect(find.byType(RollCancelledCard), findsOneWidget);
+    expect(find.text('Cancelled — by students'), findsOneWidget);
+    expect(find.byType(RollRow), findsNothing);
+    expect(find.text('Save attendance (3)'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('roll-undo-cancel')));
+    await tester.pumpAndSettle();
+    expect(f.store.exceptions, isEmpty);
+    expect(find.byType(RollCancelledCard), findsNothing);
+    expect(find.byType(RollRow), findsNWidgets(3));
     await tester.tap(find.text('Save attendance (3)'));
     await tester.pumpAndSettle();
-    expect(f.attendance.uncancelled, <String>[occ]);
     expect(f.attendance.sessions, hasLength(1));
     await unmount(tester);
   });
@@ -720,7 +737,7 @@ void _expectCounts(String a, String b, String c, [String? d]) {
       expect(tester.getRect(l1).top, greaterThanOrEqualTo(tester.getRect(l0).bottom));
       expect(tester.getRect(l1).left, tester.getRect(l0).left);
     }
-    expect(find.text('No class is scheduled at this time — it will be saved as an extra class'), findsOneWidget);
+    expect(find.byType(RollKindCard), findsOneWidget);
     expect(find.text('You are viewing attendance of a past day'), findsOneWidget);
     await unmount(tester);
   });

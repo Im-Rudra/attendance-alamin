@@ -60,6 +60,12 @@ class Slot {
 /// A per-date change to the recurring schedule.
 /// cancel: slotId + originalDate. reschedule: slotId + originalDate + new*.
 /// extra: new* only.
+///
+/// Schema v3: a cancel carries [reason] / [reasonText] (null on cancels from
+/// before v3) and, when a stored holiday made it, [holidayId]. A holiday that
+/// falls on a rescheduled class turns its reschedule into a cancel that keeps
+/// the new date and times (a "cancelled reschedule"); deleting the holiday
+/// turns it back. An extra carries [extraType] (extra or make-up label).
 class ScheduleException {
   const ScheduleException({
     required this.id,
@@ -71,6 +77,10 @@ class ScheduleException {
     this.newStartMin,
     this.newEndMin,
     this.note,
+    this.reason,
+    this.reasonText,
+    this.extraType = ExtraType.extra,
+    this.holidayId,
   });
 
   final String id;
@@ -83,6 +93,18 @@ class ScheduleException {
   final int? newEndMin;
   final String? note;
 
+  /// Why a cancelled class did not happen (cancels only; null = not given).
+  final CancelReason? reason;
+
+  /// The teacher's own words for [CancelReason.other] (or a holiday name).
+  final String? reasonText;
+
+  /// Extra or make-up (extras only; [ExtraType.extra] elsewhere).
+  final ExtraType extraType;
+
+  /// The stored holiday that made this cancel, if any.
+  final String? holidayId;
+
   @override
   bool operator ==(Object other) =>
       other is ScheduleException &&
@@ -94,11 +116,16 @@ class ScheduleException {
       other.newDate == newDate &&
       other.newStartMin == newStartMin &&
       other.newEndMin == newEndMin &&
-      other.note == note;
+      other.note == note &&
+      other.reason == reason &&
+      other.reasonText == reasonText &&
+      other.extraType == extraType &&
+      other.holidayId == holidayId;
 
   @override
   int get hashCode => Object.hash(id, batchId, kind, slotId, originalDate,
-      newDate, newStartMin, newEndMin, note);
+      newDate, newStartMin, newEndMin, note, reason, reasonText, extraType,
+      holidayId);
 
   @override
   String toString() => 'ScheduleException($id, ${kind.name})';

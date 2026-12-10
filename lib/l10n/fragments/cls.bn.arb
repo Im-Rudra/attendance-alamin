@@ -428,5 +428,101 @@
         "type": "String"
       }
     }
+  },
+  "clsDidntHappen": "ক্লাস হয়নি",
+  "@clsDidntHappen": {
+    "description": "Button / menu entry that cancels a scheduled class with a reason (opens the reasons)."
+  },
+  "clsReasonStudents": "শিক্ষার্থীরা বাতিল করেছে",
+  "@clsReasonStudents": {
+    "description": "Cancel reason: the students cancelled the class."
+  },
+  "clsReasonTeacher": "আমি বাতিল করেছি",
+  "@clsReasonTeacher": {
+    "description": "Cancel reason: the teacher cancelled the class."
+  },
+  "clsReasonOther": "অন্য কারণ…",
+  "@clsReasonOther": {
+    "description": "Cancel reason: opens a field for the teacher's own words."
+  },
+  "clsReasonOtherTitle": "ক্লাস কেন হয়নি?",
+  "@clsReasonOtherTitle": {
+    "description": "Title of the small form asking for another cancel reason."
+  },
+  "clsReasonOtherHint": "যেমন: বিদ্যুৎ ছিল না, পরীক্ষা",
+  "@clsReasonOtherHint": {
+    "description": "Hint of the other-reason field."
+  },
+  "clsReasonOtherSave": "ক্লাস বাতিল করুন",
+  "@clsReasonOtherSave": {
+    "description": "Button that cancels the class with the typed reason."
+  },
+  "clsWhyStudents": "শিক্ষার্থীদের কারণে",
+  "@clsWhyStudents": {
+    "description": "Short why of a cancelled class, after \"Cancelled —\"."
+  },
+  "clsWhyTeacher": "আমার কারণে",
+  "@clsWhyTeacher": {
+    "description": "Short why of a cancelled class, after \"Cancelled —\"."
+  },
+  "clsWhyHoliday": "ছুটি",
+  "@clsWhyHoliday": {
+    "description": "Short why of a class cancelled by a holiday."
+  },
+  "clsWhyHolidayNamed": "ছুটি: {name}",
+  "@clsWhyHolidayNamed": {
+    "description": "Short why of a class cancelled by a named holiday; name is the holiday reason.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "x"
+      }
+    }
+  },
+  "clsWhyOther": "অন্য কারণে",
+  "@clsWhyOther": {
+    "description": "Short why of a class cancelled for another reason without words."
+  },
+  "clsCancelledWhy": "বাতিল — {why}",
+  "@clsCancelledWhy": {
+    "description": "Tag of a cancelled class with its reason, e.g. \"Cancelled — by students\".",
+    "placeholders": {
+      "why": {
+        "type": "String",
+        "example": "x"
+      }
+    }
+  },
+  "clsTagMakeup": "মেকআপ",
+  "@clsTagMakeup": {
+    "description": "Tag of a make-up class (an extra class labelled make-up)."
+  },
+  "clsTagAdmission": "অ্যাডমিশন",
+  "@clsTagAdmission": {
+    "description": "Tag of a class of an admission batch."
+  },
+  "clsTagHeld": "ক্লাস হয়েছে",
+  "@clsTagHeld": {
+    "description": "Tag of an admission class marked held."
+  },
+  "clsActionMarkHeld": "ক্লাস হয়েছে — চিহ্ন দিন",
+  "@clsActionMarkHeld": {
+    "description": "Class popover action of an admission class: opens the class-held screen."
+  },
+  "clsActionMakeMakeup": "মেকআপ ক্লাস হিসেবে রাখুন",
+  "@clsActionMakeMakeup": {
+    "description": "Class popover action: relabels an extra class as make-up."
+  },
+  "clsActionMakeExtra": "অতিরিক্ত ক্লাস হিসেবে রাখুন",
+  "@clsActionMakeExtra": {
+    "description": "Class popover action: relabels a make-up class as an extra class."
+  },
+  "clsCancelRemovesAttendance": "এই ক্লাসের সেভ করা হাজিরা মুছে যাবে।",
+  "@clsCancelRemovesAttendance": {
+    "description": "Warning above the cancel reasons when the class already has a roll call."
+  },
+  "clsCancelRemovesHeld": "এর \"ক্লাস হয়েছে\" চিহ্ন উঠে যাবে।",
+  "@clsCancelRemovesHeld": {
+    "description": "Warning above the cancel reasons when an admission class is marked held."
   }
 }

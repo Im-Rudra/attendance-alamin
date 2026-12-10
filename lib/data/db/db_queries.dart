@@ -130,6 +130,8 @@ Future<List<EnrollmentTerms>> loadEnrollmentTerms(
     final batch = batchById[e.batchId];
     final student = studentById[e.studentId];
     if (batch == null || student == null) continue;
+    // Admission batches (schema v3) never bill students.
+    if (BatchKind.parse(batch.kind) == BatchKind.admission) continue;
     final en = enrollmentFromRow(e);
     terms.add(EnrollmentTerms(
       enrollmentId: en.id,

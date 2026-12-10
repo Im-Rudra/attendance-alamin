@@ -297,6 +297,12 @@ abstract final class SyncDiff {
     'batch_slots': _Rule(SummaryEntity.schedule, (r) => _own('slot', r), 'batch_slots', (r) => _str(r['id'])),
     'schedule_exceptions': _Rule(
         SummaryEntity.schedule, (r) => _own('exception', r), 'schedule_exceptions', (r) => _str(r['id'])),
+    // Holidays (schema v3) are part of the schedule; a custom holiday's batch
+    // list counts with its holiday.
+    'holidays': _Rule(SummaryEntity.schedule, (r) => _own('holiday', r), 'holidays', (r) => _str(r['id'])),
+    'holiday_batches': _Rule(SummaryEntity.schedule,
+        (r) => _parent('holiday', 'holiday_id', 'holiday_batches', r), 'holidays',
+        (r) => _str(r['holiday_id'])),
     'students': _Rule(SummaryEntity.students, (r) => _own('student', r), 'students', (r) => _str(r['id'])),
     // student_photos.id == student_id
     'student_photos': _Rule(SummaryEntity.students, (r) => _own('student', r), 'students', (r) => _str(r['id'])),
