@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="1024" height="1024">
+  <title>Hajira Khata (small sizes)</title>
+  <!-- For 24 px and below: same pages, no ledger lines (they blur at that size). -->
+  <rect x="0" y="0" width="150" height="150" rx="34" fill="#4C42C9"/>
+  <rect x="33" y="33" width="58" height="58" rx="15" fill="#6A5BE0"/>
+  <rect x="46" y="46" width="58" height="58" rx="15" fill="#B3ACF6"/>
+  <rect x="59" y="59" width="58" height="58" rx="15" fill="#F6F5F1"/>
+</svg>
