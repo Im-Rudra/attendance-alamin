@@ -610,9 +610,9 @@
   "@extraAttRepAttendedRow": {
     "description": "Last row of the report: students present or late in each class."
   },
-  "extraAttRepBatchLabel": "ব্যাচ / টিউশন",
+  "extraAttRepBatchLabel": "ব্যাচ ও টিউশন",
   "@extraAttRepBatchLabel": {
-    "description": "Label of the batch select of the attendance report."
+    "description": "Heading of the batch choice of the attendance report."
   },
   "extraAttRepAllPlaces": "সব জায়গা",
   "@extraAttRepAllPlaces": {
@@ -638,7 +638,7 @@
   "@extraAttRepEmpty": {
     "description": "Toast when the chosen batches have no class in the month."
   },
-  "extraAttRepNote": "প্রতি ব্যাচের আলাদা পাতা; উপরে তারিখ, নিচে মোট ও শতকরা হার।",
+  "extraAttRepNote": "প্রতিটি ব্যাচের আলাদা পাতা। একাধিক মাস পাশাপাশি থাকে, সবশেষে মোট ও শতকরা হার।",
   "@extraAttRepNote": {
     "description": "Note under the attendance report options."
   },
@@ -792,5 +792,71 @@
   "extraHolCancelLabelPlain": "ছুটি",
   "@extraHolCancelLabelPlain": {
     "description": "Label of a class cancelled by a holiday without a reason."
+  },
+  "extraColInstitution": "স্কুল / কলেজ",
+  "@extraColInstitution": {
+    "description": "Students CSV column title: the student's school or college."
+  },
+  "extraAttRepTotal": "মোট",
+  "@extraAttRepTotal": {
+    "description": "Attendance report: heading of the block that totals all the chosen months."
+  },
+  "extraAttRepFrom": "শুরুর মাস",
+  "@extraAttRepFrom": {
+    "description": "Attendance report: first month of the range."
+  },
+  "extraAttRepTo": "শেষ মাস",
+  "@extraAttRepTo": {
+    "description": "Attendance report: last month of the range."
+  },
+  "extraAttRepPeriod": "{from} থেকে {to}",
+  "@extraAttRepPeriod": {
+    "description": "Attendance report: the chosen month range as a line.",
+    "placeholders": {
+      "from": {
+        "type": "String",
+        "example": "সেপ্টেম্বর ২০২৬"
+      },
+      "to": {
+        "type": "String",
+        "example": "নভেম্বর ২০২৬"
+      }
+    }
+  },
+  "extraAttRepWholeYear": "পুরো {year} সাল",
+  "@extraAttRepWholeYear": {
+    "description": "Attendance report: chip that picks January to December of the year.",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "example": "২০২৬"
+      }
+    }
+  },
+  "extraAttRepSelectAll": "সবগুলো বাছুন",
+  "@extraAttRepSelectAll": {
+    "description": "Attendance report: select every batch of a centre."
+  },
+  "extraAttRepClear": "বাদ দিন",
+  "@extraAttRepClear": {
+    "description": "Attendance report: unselect every batch of a centre."
+  },
+  "extraAttRepSelected": "{total}টির মধ্যে {count}টি বাছা হয়েছে",
+  "@extraAttRepSelected": {
+    "description": "Attendance report: how many batches are picked.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "৩"
+      },
+      "total": {
+        "type": "String",
+        "example": "৫"
+      }
+    }
+  },
+  "extraAttRepNoneSelected": "অন্তত একটি ব্যাচ বা টিউশন বাছুন",
+  "@extraAttRepNoneSelected": {
+    "description": "Attendance report: shown when nothing is picked."
   }
 }

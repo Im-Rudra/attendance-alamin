@@ -119,5 +119,6 @@
   "payPrintMenu": "Print ({paper})",
   "payPdfMenu": "Save PDF ({paper})",
   "payPrintFailed": "Couldn't prepare the receipt for printing",
-  "payPdfSaved": "PDF saved"
+  "payPdfSaved": "PDF saved",
+  "payInstitution": "School / college"
 }

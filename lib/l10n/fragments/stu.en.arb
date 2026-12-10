@@ -182,5 +182,12 @@
   "stuRejoinBatchGone": "Deleted batch",
   "stuRejoinDifferent": "Join a different batch instead",
   "stuRejoinDifferentTitle": "Join instead",
-  "stuRejoinSame": "Back to the same batch"
+  "stuRejoinSame": "Back to the same batch",
+  "stuFieldInstitution": "School / college",
+  "stuInstitutionLine": "School / college: {name}",
+  "stuColInstitution": "School / college",
+  "stuFilterInstitution": "School / college",
+  "stuFilterInstitutionAll": "All schools and colleges",
+  "stuDeleteMarkLeft": "Mark as left instead",
+  "stuDeleteLeftHint": "To keep the history, mark them as left instead."
 }

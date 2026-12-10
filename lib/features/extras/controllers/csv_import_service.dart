@@ -99,6 +99,7 @@ Future<CsvImportResult> importStudentRows({
         guardianPhone: r.phone ?? '',
         today: today,
         roll: r.roll,
+        institution: r.institution,
       ));
     } on Object {
       failed++;

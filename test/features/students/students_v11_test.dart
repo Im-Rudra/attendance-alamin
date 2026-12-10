@@ -227,7 +227,10 @@ void main() {
       await _check(tester, kStuNila);
       await _tapKey(tester, 'stu-bulk-delete');
       expect(find.textContaining(bn.stuBulkDeletePaymentsWarn), findsNothing);
-      await tester.tap(find.text(bn.commonCancel));
+      await tester.tap(find.descendant(
+        of: find.byType(BhorDialog),
+        matching: find.byWidgetPredicate((Widget w) => w is BhorIconButton && w.semanticLabel == bn.commonClose),
+      ));
       await tester.pumpAndSettle();
       expect(_has(f, kStuKarim), isTrue);
       expect(f.students.deleted, isEmpty);

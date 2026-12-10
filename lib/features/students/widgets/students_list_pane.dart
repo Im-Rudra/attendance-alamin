@@ -94,7 +94,11 @@ class _StudentsListPaneState extends ConsumerState<StudentsListPane> {
   }
 
   bool get _filtered =>
-      _filter.query.trim().isNotEmpty || _filter.batchId != null || _filter.onlyDues || _filter.onlyLeft;
+      _filter.query.trim().isNotEmpty ||
+      _filter.batchId != null ||
+      _filter.institution != null ||
+      _filter.onlyDues ||
+      _filter.onlyLeft;
 
   /// The batch filter: a short choice list anchored to its chip.
   Future<void> _pickBatch(BuildContext chip, List<Batch> batches, String? current) async {
@@ -126,6 +130,39 @@ class _StudentsListPaneState extends ConsumerState<StudentsListPane> {
     );
     if (id == null || !mounted) return;
     setState(() => _filter = id.isEmpty ? _filter.copyWith(clearBatch: true) : _filter.copyWith(batchId: id));
+  }
+
+  /// The school / college filter: a short choice list anchored to its chip.
+  Future<void> _pickInstitution(BuildContext chip, List<String> names, String? current) async {
+    final l10n = context.l10n;
+    final String? picked = await showBhorPanel<String>(
+      context,
+      anchor: chip,
+      kind: BhorPanelKind.choice,
+      title: l10n.stuFilterInstitution,
+      builder: (BuildContext ctx) {
+        final List<(String, String)> items = <(String, String)>[
+          ('', l10n.stuFilterInstitutionAll),
+          for (final String n in names) (n, n),
+        ];
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (int i = 0; i < items.length; i++)
+              BhorListRow(
+                key: ValueKey<String>('stu-institution-choice-${items[i].$1}'),
+                title: items[i].$2,
+                selected: i == 0 ? current == null : institutionKey(current) == institutionKey(items[i].$1),
+                divider: i != items.length - 1,
+                onTap: () => Navigator.of(ctx).pop(items[i].$1),
+              ),
+          ],
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _filter =
+        picked.isEmpty ? _filter.copyWith(clearInstitution: true) : _filter.copyWith(institution: picked));
   }
 
   @override
@@ -171,6 +208,14 @@ class _StudentsListPaneState extends ConsumerState<StudentsListPane> {
     for (final Batch b in batches) {
       if (b.id == pickedBatch) pickedName = b.name;
     }
+    // The school / college chip exists only when somebody has one.
+    final List<String> institutions = ref.watch(stuInstitutionsProvider).value ?? const <String>[];
+    final String? pickedInstitution = _filter.institution == null
+        ? null
+        : institutions.firstWhere(
+            (String n) => institutionKey(n) == institutionKey(_filter.institution),
+            orElse: () => _filter.institution!,
+          );
     final Widget chips = Wrap(
       spacing: BhorSpace.s8,
       children: <Widget>[
@@ -188,6 +233,16 @@ class _StudentsListPaneState extends ConsumerState<StudentsListPane> {
             onSelected: (_) => _pickBatch(chip, batches, pickedBatch),
           ),
         ),
+        if (institutions.isNotEmpty || pickedInstitution != null)
+          Builder(
+            builder: (BuildContext chip) => BhorChip(
+              key: const ValueKey<String>('stu-filter-institution'),
+              label: pickedInstitution == null ? l10n.stuFilterInstitution : _clip(pickedInstitution, 22),
+              icon: BhorIcons.chevronDown,
+              selected: pickedInstitution != null,
+              onSelected: (_) => _pickInstitution(chip, institutions, pickedInstitution),
+            ),
+          ),
         BhorChip(
           key: const ValueKey<String>('stu-filter-dues'),
           label: l10n.stuFilterDues,
@@ -318,6 +373,12 @@ class _StudentsListPaneState extends ConsumerState<StudentsListPane> {
   }
 }
 
+/// [text] cut to [max] characters with an ellipsis (a chip never wraps).
+String _clip(String text, int max) {
+  final List<int> runes = text.runes.toList();
+  return runes.length <= max ? text : '${String.fromCharCodes(runes.take(max - 1))}…';
+}
+
 class _Table extends StatefulWidget {
   const _Table({
     required this.rows,
@@ -377,6 +438,8 @@ class _TableState extends State<_Table> {
     // The Due column exists only when somebody owes (amount + level tag);
     // otherwise it would be a column of dashes.
     final bool anyDues = rows.any((StudentRow r) => r.dues != null);
+    // Likewise the School / college column.
+    final bool anyInstitution = rows.any((StudentRow r) => (r.student.institution ?? '').isNotEmpty);
 
     // Fixed widths hold every header and value on one line; name and batch
     // share the rest and are the only columns that ellipsize.
@@ -385,6 +448,7 @@ class _TableState extends State<_Table> {
         final bool showPhone = box.maxWidth >= 720;
         final bool showBatch = box.maxWidth >= 880;
         final bool showLast = box.maxWidth >= 1040;
+        final bool showInstitution = anyInstitution && box.maxWidth >= 960;
         // The card hugs its rows (a scroll view gives the table an unbounded
         // height); long lists scroll as one card.
         return MouseRegion(
@@ -436,6 +500,12 @@ class _TableState extends State<_Table> {
                   label: l10n.stuColBatch,
                   flex: 4,
                   cell: (StudentRow r) => menu(r, Text(r.batchesText(l10n, separator: '\n'), style: style)),
+                ),
+              if (showInstitution)
+                BatchColumn<StudentRow>(
+                  label: l10n.stuColInstitution,
+                  flex: 3,
+                  cell: (StudentRow r) => menu(r, text(r.student.institution ?? '—')),
                 ),
               if (showPhone)
                 BatchColumn<StudentRow>(

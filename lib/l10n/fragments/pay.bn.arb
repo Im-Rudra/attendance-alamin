@@ -659,5 +659,9 @@
   "payPdfSaved": "PDF সেভ হয়েছে",
   "@payPdfSaved": {
     "description": "Toast: the PDF file was saved."
+  },
+  "payInstitution": "স্কুল / কলেজ",
+  "@payInstitution": {
+    "description": "Receipt card row label: the student's school or college."
   }
 }
