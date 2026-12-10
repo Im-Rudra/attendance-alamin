@@ -126,14 +126,14 @@ void main() {
           viewport: TestViewport.desktop, overrides: _overrides(fakes));
       await tester.tap(_nav(SettingsGroup.holidays));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('holiday-run')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('holiday-add')), findsOneWidget);
       expect(find.byKey(const Key('more-archived')), findsNothing);
 
       await tester.tap(_nav(SettingsGroup.archive));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('more-archived')), findsOneWidget);
       expect(find.byKey(const Key('more-left')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('holiday-run')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('holiday-add')), findsNothing);
     });
 
     testWidgets('a sub-page shows a crumb back to its section, in the same column', (tester) async {

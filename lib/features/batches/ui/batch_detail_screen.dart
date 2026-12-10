@@ -36,6 +36,7 @@ import 'package:attendance_alamin/features/batches/widgets/delete_batch.dart';
 import 'package:attendance_alamin/features/dues/dues_entry.dart';
 import 'package:attendance_alamin/features/extras/extras_entry.dart';
 import 'package:attendance_alamin/features/extras/ui/bulk_add_screen.dart';
+import 'package:attendance_alamin/features/extras/ui/holiday_form.dart';
 import 'package:attendance_alamin/features/schedule/schedule_entry.dart';
 import 'package:attendance_alamin/features/students/students_entry.dart';
 
@@ -73,6 +74,13 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
             batchId: widget.batchId,
           )),
         ),
+        if (!b.archived)
+          BhorMenuItem(
+            key: const Key('batch-holiday'),
+            icon: BhorIcons.holiday,
+            label: b.isTuition ? l10n.extraHolForTuition : l10n.extraHolForBatch,
+            onTap: () => showHolidayPanel(context, batchId: widget.batchId),
+          ),
         if (b.archived)
           BhorMenuItem(
             icon: BhorIcons.archive,

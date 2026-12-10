@@ -36,7 +36,7 @@
   "@setLeftValue": {
     "description": "Settings and More screens: left value."
   },
-  "setHolidaysValue": "ছুটির দিন যোগ করুন",
+  "setHolidaysValue": "ছুটির তালিকা",
   "@setHolidaysValue": {
     "description": "Settings and More screens: holidays value."
   },
