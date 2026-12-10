@@ -213,6 +213,13 @@ void _expectCounts(String a, String b, String c, [String? d]) {
     await open(tester, Router.withConfig(config: router), f);
     await tester.tap(find.text('Save attendance (3)'));
     await tester.pumpAndSettle();
+    // Saving keeps the roll call open; Done is what closes it.
+    expect(find.text('TODAY-PAGE'), findsNothing);
+    expect(f.attendance.sessions, hasLength(1));
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('roll-done')));
+    await tester.pumpAndSettle();
     expect(find.text('TODAY-PAGE'), findsOneWidget);
     expect(find.text('STUDENTS-PAGE'), findsNothing);
     await unmount(tester);

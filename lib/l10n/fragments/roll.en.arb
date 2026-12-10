@@ -59,7 +59,7 @@
   "rollKeyToggle": "Space — toggle present / absent",
   "rollKeyStatus": "P · A · L · E — present · absent · late · excused",
   "rollKeyDigits": "Type digits to jump to that roll",
-  "rollKeySave": "Ctrl+S — save, Ctrl+Z — undo",
+  "rollKeySave": "Ctrl+S — save (stay here), Ctrl+Z — undo",
   "rollKeyDay": "Alt + left/right arrow — previous / next day",
   "rollA11yDate": "{date}, {time}",
   "rollTabMonthAvg": "Average attendance this month",
@@ -87,5 +87,10 @@
   "rollLateAdd": "Add to this day",
   "rollLateMoveTitle": "Move {name}'s join date to {date}?",
   "rollLateMoveBody": "They will then be on this roll call. Fees do not change.",
-  "rollLateMoveConfirm": "Move date"
+  "rollLateMoveConfirm": "Move date",
+  "rollNextClass": "Next class",
+  "rollSaveAndNext": "Save & next class",
+  "rollNextDisabledToday": "This is the latest day — no later class to take yet",
+  "rollPrevUnmarked": "Previous unmarked class ({date})",
+  "rollKeySaveNext": "Ctrl+Enter — save and go to the next class"
 }

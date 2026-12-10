@@ -38,7 +38,9 @@ import 'package:attendance_alamin/domain/models/enrollment.dart';
 import 'package:attendance_alamin/features/attendance/controllers/late_joiners.dart';
 import 'package:attendance_alamin/features/attendance/controllers/roll_call_controller.dart';
 import 'package:attendance_alamin/features/attendance/controllers/roll_models.dart';
+import 'package:attendance_alamin/features/attendance/controllers/roll_next_class.dart';
 import 'package:attendance_alamin/features/attendance/widgets/late_joiners_ui.dart';
+import 'package:attendance_alamin/features/attendance/widgets/roll_action_bar.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_header.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_parts.dart';
 import 'package:attendance_alamin/features/attendance/widgets/roll_row.dart';
@@ -100,7 +102,7 @@ class RollEditor extends ConsumerStatefulWidget {
   ConsumerState<RollEditor> createState() => _RollEditorState();
 }
 
-class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProviderStateMixin {
+class _RollEditorState extends ConsumerState<RollEditor> {
   RollCallController? _c;
   RollTarget? _target;
   List<BatchSchedule> _schedules = const <BatchSchedule>[];
@@ -127,10 +129,11 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
   String _digits = '';
   bool _leaving = false;
 
-  /// The save button is showing its "done" check (success moment).
-  bool _celebrate = false;
-  late final AnimationController _hold =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  /// Where "Next class" goes (null: nothing later to take, e.g. today).
+  LocalDate? _nextDay;
+
+  /// The latest earlier class day without attendance (last 60 days), if any.
+  LocalDate? _prevUnmarked;
 
   /// The "everyone is present" hint of a fresh roll call. Decided once on load
   /// and kept for the whole visit, so the roster never jumps under a tap.
@@ -148,7 +151,6 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
     _search.dispose();
     _focus.dispose();
     _scroll.dispose();
-    _hold.dispose();
     super.dispose();
   }
 
@@ -258,6 +260,8 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
       }
       final List<LateJoiner> lateJoiners =
           (bs.batch.archived || date.isAfter(today)) ? const <LateJoiner>[] : await _loadLateJoiners(date);
+      final LocalDate? nextDay = readOnly ? null : nextClassDay(schedule: bs, date: widget.date, today: today);
+      final LocalDate? prevUnmarked = readOnly ? null : await _loadPrevUnmarked(bs, today);
       if (!mounted) return;
 
       final RollCallController controller = RollCallController(
@@ -276,12 +280,36 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
         _target = target;
         _rollOf = rolls;
         _late = lateJoiners;
+        _nextDay = nextDay;
+        _prevUnmarked = prevUnmarked;
         _c = controller;
         _showHint = saved == null && !readOnly && roster.isNotEmpty;
       });
       if (target.adHoc && !readOnly) unawaited(_recheck());
     } on Object catch (e) {
       if (mounted) setState(() => _loadError = e);
+    }
+  }
+
+  /// The latest earlier class day (last 60 days) with no roll call. A failure
+  /// only hides the link.
+  Future<LocalDate?> _loadPrevUnmarked(BatchSchedule bs, LocalDate today) async {
+    final LocalDate from = today.addDays(-kUnmarkedLookbackDays);
+    final LocalDate to = widget.date.addDays(-1);
+    if (to.isBefore(from)) return null;
+    try {
+      final List<SessionSummary> marked = await ref
+          .read(attendanceRepositoryProvider)
+          .watchSummaries(batchId: widget.batchId, from: from, to: to)
+          .first;
+      return previousUnmarkedDay(
+        schedule: bs,
+        date: widget.date,
+        today: today,
+        markedOccs: <String>{for (final SessionSummary m in marked) m.session.occ},
+      );
+    } on Object {
+      return null;
     }
   }
 
@@ -484,19 +512,14 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
     return true;
   }
 
-  Future<void> _save() async {
+  /// Saves the roll call and stays on the page. True when the marks are
+  /// stored (also when nothing was left to save), false when it could not.
+  Future<bool> _save() async {
     final RollCallController? c = _c;
     final RollTarget? t = _target;
-    if (c == null || t == null) return;
-    if (c.readOnly) {
-      _finish();
-      return;
-    }
-    if (c.saved && !c.dirty && !c.saving) {
-      _finish();
-      return;
-    }
-    if (!_canSave(t, c)) return;
+    if (c == null || t == null || c.readOnly) return false;
+    if (c.saved && !c.dirty && !c.saving) return true;
+    if (!_canSave(t, c)) return false;
     final l10n = context.l10n;
     final AttendanceRepository attendance = ref.read(attendanceRepositoryProvider);
     final ScheduleRepository scheduleRepo = ref.read(scheduleRepositoryProvider);
@@ -504,7 +527,7 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
     final bool wasAdHoc = t.adHoc;
     final bool wasCancelled = t.cancelled;
     final bool ok = await c.save();
-    if (!mounted || !ok) return;
+    if (!mounted || !ok) return false;
     if (!wasSaved) {
       final String? occ = _target?.occurrence?.occ;
       BhorToast.show(
@@ -528,13 +551,37 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
               },
       );
     }
-    // Success moment: the button morphs to a check, a short hold, then close.
-    if (!BhorMotion.reduced(context)) {
-      setState(() => _celebrate = true);
-      await _hold.forward(from: 0);
-      if (!mounted) return;
+    await _settle(c);
+    return mounted && c.error == null;
+  }
+
+  /// Waits for a save that is still writing (changes made while saving).
+  Future<void> _settle(RollCallController c) async {
+    for (var i = 0; i < 200 && c.saving && mounted; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
     }
-    _finish();
+  }
+
+  /// "Save & next class" / "Next class": saves what is unsaved, then opens
+  /// the batch's next class day (the same date change as the arrows).
+  Future<void> _saveAndNext() async {
+    final bool ok = await _save();
+    final LocalDate? next = _nextDay;
+    if (!ok || !mounted || next == null) return;
+    widget.onDate(next);
+  }
+
+  /// "Done": the roll call is saved and autosaves, so it just closes. An
+  /// unsaved one goes through the leave guard like Esc.
+  Future<void> _done() async {
+    final RollCallController? c = _c;
+    if (c == null) return;
+    if (c.saved && !c.readOnly) {
+      await _settle(c);
+      if (mounted) _finish();
+    } else {
+      _goBack();
+    }
   }
 
   void _finish() {
@@ -574,7 +621,7 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
     if (!mounted || choice == null) return;
     switch (choice) {
       case _LeaveChoice.save:
-        await _save();
+        if (await _save() && mounted) _finish();
       case _LeaveChoice.discard:
         c.discardDraft();
         _finish();
@@ -723,6 +770,10 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
       unawaited(_save());
       return KeyEventResult.handled;
     }
+    if (ctrl && (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter)) {
+      unawaited(_saveAndNext());
+      return KeyEventResult.handled;
+    }
     if (ctrl && k == LogicalKeyboardKey.keyZ && !typing) {
       c.undo();
       return KeyEventResult.handled;
@@ -865,14 +916,60 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
         reason = l10n.rollReasonClash;
       }
     }
-    final String saveLabel = (c.saved || c.readOnly) ? l10n.rollDone : l10n.rollSaveButton(fmt.number(c.students.length));
+    // The bar: Save (stays on the page) with "Save & next class" before the
+    // first save; once saved, "Next class" and a separate "Done".
+    final bool hasNext = _nextDay != null;
+    final bool savedNow = c.saved && !c.readOnly;
     final VoidCallback? onSave = canSave ? () => unawaited(_save()) : null;
-    final Widget bar = BhorActionBar(
-      label: saveLabel,
+    final VoidCallback? onNext = (canSave && hasNext) ? () => unawaited(_saveAndNext()) : null;
+    final String? nextWhy = hasNext ? reason : l10n.rollNextDisabledToday;
+    final Widget saveButton = BhorButton(
+      key: const ValueKey<String>('roll-save'),
+      label: l10n.rollSaveButton(fmt.number(c.students.length)),
       onPressed: onSave,
       loading: c.saving && !c.saved,
-      done: _celebrate,
       disabledReason: reason,
+      expand: !wide,
+      size: wide ? BhorButtonSize.md : BhorButtonSize.lg,
+    );
+    final Widget doneButton = BhorButton(
+      key: const ValueKey<String>('roll-done'),
+      label: l10n.rollDone,
+      onPressed: () => unawaited(_done()),
+      variant: savedNow && hasNext ? BhorButtonVariant.secondary : BhorButtonVariant.primary,
+      size: wide ? BhorButtonSize.md : BhorButtonSize.lg,
+      expand: !wide && !(savedNow && hasNext),
+    );
+    final Widget nextButton = BhorButton(
+      key: const ValueKey<String>('roll-next'),
+      label: savedNow ? l10n.rollNextClass : l10n.rollSaveAndNext,
+      onPressed: onNext,
+      arrow: true,
+      variant: savedNow ? BhorButtonVariant.primary : BhorButtonVariant.secondary,
+      disabledReason: nextWhy,
+      size: (wide || !savedNow) ? BhorButtonSize.md : BhorButtonSize.lg,
+      expand: !wide,
+    );
+    // primary / secondary of the bar for each state.
+    final Widget barPrimary;
+    final Widget? barSecondary;
+    if (c.readOnly) {
+      barPrimary = doneButton;
+      barSecondary = null;
+    } else if (!savedNow) {
+      barPrimary = saveButton;
+      barSecondary = (wide || hasNext) ? nextButton : null;
+    } else if (hasNext) {
+      barPrimary = nextButton;
+      barSecondary = doneButton;
+    } else {
+      barPrimary = doneButton;
+      barSecondary = wide ? nextButton : null;
+    }
+    final Widget bar = RollPhoneBar(
+      primary: barPrimary,
+      secondary: barSecondary,
+      sideBySide: savedNow && hasNext,
     );
 
     final Widget stateLine = _StateLine(saved: c.saved, saving: c.saving);
@@ -922,6 +1019,18 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
       if (c.error != null) _gap(_errorCard(c)),
       if (!wide && c.students.isNotEmpty) _gap(RollCountTags(counts: k)),
       if (c.students.isNotEmpty && !c.readOnly) _gap(_actionsRow(c)),
+      if (_prevUnmarked != null && !c.readOnly)
+        _gap(Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: BhorButton(
+            key: const ValueKey<String>('roll-prev-unmarked'),
+            label: l10n.rollPrevUnmarked(fmt.dateShort(_prevUnmarked!)),
+            icon: BhorIcons.back,
+            variant: BhorButtonVariant.ghost,
+            size: BhorButtonSize.sm,
+            onPressed: () => widget.onDate(_prevUnmarked!),
+          ),
+        )),
     ];
 
     Widget roster;
@@ -1064,13 +1173,8 @@ class _RollEditorState extends ConsumerState<RollEditor> with SingleTickerProvid
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[RollCountTags(counts: k), stateLine],
               ),
-        primary: BhorButton(
-          label: saveLabel,
-          onPressed: onSave,
-          loading: c.saving && !c.saved,
-          done: _celebrate,
-          disabledReason: reason,
-        ),
+        secondary: barSecondary,
+        primary: barPrimary,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[...header, const SizedBox(height: BhorSpace.s12), roster],

@@ -316,7 +316,7 @@
   "@rollKeyDigits": {
     "description": "Shortcut legend line."
   },
-  "rollKeySave": "Ctrl+S — সেভ, Ctrl+Z — পূর্বাবস্থা",
+  "rollKeySave": "Ctrl+S — সেভ (এখানেই থাকুন), Ctrl+Z — পূর্বাবস্থা",
   "@rollKeySave": {
     "description": "Shortcut legend line."
   },
@@ -509,5 +509,31 @@
   "rollLateMoveConfirm": "তারিখ বদলান",
   "@rollLateMoveConfirm": {
     "description": "Confirm button that moves the join date."
+  },
+  "rollNextClass": "পরের ক্লাস",
+  "@rollNextClass": {
+    "description": "Button in the roll call bar: go to the batch's next class day."
+  },
+  "rollSaveAndNext": "সেভ করে পরের ক্লাসে",
+  "@rollSaveAndNext": {
+    "description": "Button before the first save: save this roll call and go to the next class day."
+  },
+  "rollNextDisabledToday": "এটাই সর্বশেষ দিন — এর পরের ক্লাস এখনো নেওয়া যাবে না",
+  "@rollNextDisabledToday": {
+    "description": "Tooltip of the disabled next-class button on today."
+  },
+  "rollPrevUnmarked": "আগের ক্লাসে হাজিরা বাকি ({date})",
+  "@rollPrevUnmarked": {
+    "description": "Quiet link that jumps to an earlier class day without attendance.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "x"
+      }
+    }
+  },
+  "rollKeySaveNext": "Ctrl+Enter — সেভ করে পরের ক্লাসে যান",
+  "@rollKeySaveNext": {
+    "description": "Shortcut legend line."
   }
 }
