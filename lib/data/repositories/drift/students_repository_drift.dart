@@ -15,6 +15,7 @@ import 'package:attendance_alamin/data/repositories/drift/people_common.dart';
 import 'package:attendance_alamin/data/repositories/students_repository.dart';
 import 'package:attendance_alamin/domain/dues/dues_engine.dart';
 import 'package:attendance_alamin/domain/models/drafts.dart';
+import 'package:attendance_alamin/domain/models/enrollment.dart';
 import 'package:attendance_alamin/domain/models/enums.dart';
 import 'package:attendance_alamin/domain/models/student.dart';
 import 'package:drift/drift.dart' hide Batch;
@@ -183,7 +184,11 @@ class DriftStudentsRepository implements StudentsRepository {
   }
 
   @override
-  Future<int> rejoin(String id, {required bool waiveGap, LocalDate? on}) {
+  Future<int> rejoin(String id,
+      {required bool waiveGap,
+      LocalDate? on,
+      Set<String>? enrollmentIds,
+      String? newBatchId}) {
     return _db.transaction(() async {
       final s = await requireStudent(_db, id);
       if (s.status != StudentStatus.left.name) return 0;
@@ -202,37 +207,87 @@ class DriftStudentsRepository implements StudentsRepository {
         deviceId: Value(_stamper.deviceId),
       ));
       final leftIso = s.leftDate;
-      if (leftIso == null) return 0;
-      final ended = await (_db.select(_db.enrollments)
-            ..where((t) =>
-                t.studentId.equals(id) &
-                t.deletedAt.isNull() &
-                t.endDate.equals(leftIso)))
-          .get();
       final gap = <YearMonth>{};
-      for (final e in ended) {
-        await (_db.update(_db.enrollments)..where((t) => t.id.equals(e.id)))
-            .write(EnrollmentsCompanion(
-          endDate: const Value(null),
-          endMonth: const Value(null),
-          updatedAt: Value(_stamper.nextUpdatedAt(e.updatedAt)),
-          rev: Value(_stamper.nextRev(e.rev)),
-          deviceId: Value(_stamper.deviceId),
-        ));
-        final endMonth = e.endMonth;
-        if (endMonth == null) continue;
-        final start = YearMonth.fromInt(e.startMonth);
-        var m = YearMonth.fromInt(endMonth).addMonths(1);
-        if (m.isBefore(start)) m = start;
-        for (; m.isBefore(back.yearMonth); m = m.addMonths(1)) {
-          gap.add(m);
-          if (waiveGap) {
-            await writeWaiver(_db, _stamper, e, m, on: today);
+      if (leftIso != null) {
+        final ended = await (_db.select(_db.enrollments)
+              ..where((t) =>
+                  t.studentId.equals(id) &
+                  t.deletedAt.isNull() &
+                  t.endDate.equals(leftIso)))
+            .get();
+        for (final e in ended) {
+          if (enrollmentIds != null && !enrollmentIds.contains(e.id)) continue;
+          final batch = await (_db.select(_db.batches)
+                ..where((t) => t.id.equals(e.batchId)))
+              .getSingleOrNull();
+          final finished = batch == null ||
+              batch.deletedAt != null ||
+              batch.archivedAt != null;
+          if (finished) {
+            if (enrollmentIds == null) continue;
+            throw const ValidationException(ErrorCodes.batchArchived,
+                field: 'enrollmentIds');
+          }
+          await (_db.update(_db.enrollments)..where((t) => t.id.equals(e.id)))
+              .write(EnrollmentsCompanion(
+            endDate: const Value(null),
+            endMonth: const Value(null),
+            updatedAt: Value(_stamper.nextUpdatedAt(e.updatedAt)),
+            rev: Value(_stamper.nextRev(e.rev)),
+            deviceId: Value(_stamper.deviceId),
+          ));
+          final endMonth = e.endMonth;
+          if (endMonth == null) continue;
+          final start = YearMonth.fromInt(e.startMonth);
+          var m = YearMonth.fromInt(endMonth).addMonths(1);
+          if (m.isBefore(start)) m = start;
+          for (; m.isBefore(back.yearMonth); m = m.addMonths(1)) {
+            gap.add(m);
+            if (waiveGap) {
+              await writeWaiver(_db, _stamper, e, m, on: today);
+            }
           }
         }
       }
+      if (newBatchId != null) {
+        await _enrollFresh(id, newBatchId, back);
+      }
       return gap.length;
     });
+  }
+
+  /// A new enrollment of [studentId] in [batchId] joining on [join], billed
+  /// from that month (the rule of `EnrollmentsRepository.enroll`).
+  Future<void> _enrollFresh(
+      String studentId, String batchId, LocalDate join) async {
+    final batch = await requireBatch(_db, batchId);
+    if (batch.archivedAt != null) {
+      throw const ValidationException(ErrorCodes.batchArchived,
+          field: 'newBatchId');
+    }
+    final open = await (_db.select(_db.enrollments)
+          ..where((t) =>
+              t.studentId.equals(studentId) &
+              t.batchId.equals(batchId) &
+              t.deletedAt.isNull() &
+              t.endDate.isNull()))
+        .get();
+    if (open.isNotEmpty) {
+      throw const ValidationException(ErrorCodes.duplicateOpenEnrollment,
+          field: 'newBatchId');
+    }
+    final now = _stamper.nowMs();
+    await _db.into(_db.enrollments).insert(enrollmentToCompanion(Enrollment(
+          id: Ids.v4(),
+          studentId: studentId,
+          batchId: batchId,
+          joinDate: join,
+          startMonth: join.yearMonth,
+        )).copyWith(
+          createdAt: Value(now),
+          updatedAt: Value(now),
+          deviceId: Value(_stamper.deviceId),
+        ));
   }
 
   @override
@@ -312,18 +367,57 @@ class DriftStudentsRepository implements StudentsRepository {
   Future<void> softDelete(String id) {
     return _db.transaction(() async {
       await requireStudent(_db, id);
+      // One stamp for every row this delete takes: restore() finds them by it.
+      final now = _stamper.nowMs();
       final byStudent = [Variable.withString(id)];
       await tombstoneWhere(_db, _stamper, _db.enrollmentFees,
           'enrollment_id IN (SELECT id FROM enrollments WHERE student_id = ?)',
-          byStudent);
+          byStudent,
+          now: now);
       await tombstoneWhere(
-          _db, _stamper, _db.enrollments, 'student_id = ?', byStudent);
+          _db, _stamper, _db.enrollments, 'student_id = ?', byStudent,
+          now: now);
       await tombstoneWhere(
-          _db, _stamper, _db.payments, 'student_id = ?', byStudent);
+          _db, _stamper, _db.payments, 'student_id = ?', byStudent,
+          now: now);
       await tombstoneWhere(
-          _db, _stamper, _db.attendanceRecords, 'student_id = ?', byStudent);
-      await tombstoneId(_db, _stamper, _db.studentPhotos, id);
-      await tombstoneId(_db, _stamper, _db.students, id);
+          _db, _stamper, _db.attendanceRecords, 'student_id = ?', byStudent,
+          now: now);
+      await tombstoneId(_db, _stamper, _db.studentPhotos, id, now: now);
+      await tombstoneId(_db, _stamper, _db.students, id, now: now);
+    });
+  }
+
+  @override
+  Future<void> restore(List<String> ids) {
+    return _db.transaction(() async {
+      for (final id in ids) {
+        final row = await (_db.select(_db.students)
+              ..where((t) => t.id.equals(id)))
+            .getSingleOrNull();
+        final stamp = row?.deletedAt;
+        if (stamp == null) continue;
+        final byStudent = [Variable.withString(id)];
+        final byId = [Variable.withString(id)];
+        await untombstoneWhere(_db, _stamper, _db.students, 'id = ?', byId,
+            deletedAt: stamp);
+        await untombstoneWhere(
+            _db, _stamper, _db.studentPhotos, 'id = ?', byId,
+            deletedAt: stamp);
+        await untombstoneWhere(
+            _db, _stamper, _db.enrollments, 'student_id = ?', byStudent,
+            deletedAt: stamp);
+        await untombstoneWhere(_db, _stamper, _db.enrollmentFees,
+            'enrollment_id IN (SELECT id FROM enrollments WHERE student_id = ?)',
+            byStudent,
+            deletedAt: stamp);
+        await untombstoneWhere(
+            _db, _stamper, _db.payments, 'student_id = ?', byStudent,
+            deletedAt: stamp);
+        await untombstoneWhere(
+            _db, _stamper, _db.attendanceRecords, 'student_id = ?', byStudent,
+            deletedAt: stamp);
+      }
     });
   }
 }

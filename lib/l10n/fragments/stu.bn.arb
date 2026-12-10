@@ -951,5 +951,113 @@
   "stuPickTuitionFirst": "আগে একটি টিউশন বেছে নিন",
   "@stuPickTuitionFirst": {
     "description": "Hint under the enrol button until a tuition is chosen."
+  },
+  "stuBulkDelete": "মুছে ফেলুন",
+  "@stuBulkDelete": {
+    "description": "Bulk action: delete the selected students (red, last)."
+  },
+  "stuBulkSelectAll": "সবাইকে বাছাই ({count})",
+  "@stuBulkSelectAll": {
+    "description": "Selection bar: select every listed student.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "২৪"
+      }
+    }
+  },
+  "stuBulkDeleteTitle": "{count} জন শিক্ষার্থী মুছে ফেলবেন?",
+  "@stuBulkDeleteTitle": {
+    "description": "Bulk delete confirm title.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "৩"
+      }
+    }
+  },
+  "stuBulkDeleteBody": "{students} জন শিক্ষার্থী · {payments}টি পেমেন্ট · {attendance}টি হাজিরা মুছে যাবে।",
+  "@stuBulkDeleteBody": {
+    "description": "Bulk delete confirm body: the summed impact.",
+    "placeholders": {
+      "students": {
+        "type": "String",
+        "example": "৩"
+      },
+      "payments": {
+        "type": "String",
+        "example": "৫"
+      },
+      "attendance": {
+        "type": "String",
+        "example": "৪০"
+      }
+    }
+  },
+  "stuBulkDeletePaymentsWarn": "সাবধান: এদের কারও কারও পেমেন্ট আছে। সেই টাকার হিসাবও মুছে যাবে।",
+  "@stuBulkDeletePaymentsWarn": {
+    "description": "Bulk delete confirm: shown when any selected student has payments."
+  },
+  "stuBulkDeleteConfirm": "{count} জনকে মুছুন",
+  "@stuBulkDeleteConfirm": {
+    "description": "Bulk delete confirm button.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "৩"
+      }
+    }
+  },
+  "stuBulkDeleted": "মুছে ফেলা হয়েছে: {count} জন",
+  "@stuBulkDeleted": {
+    "description": "Toast after a bulk delete (with Undo).",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "৩"
+      }
+    }
+  },
+  "stuDeleted": "{name}-কে মুছে ফেলা হয়েছে",
+  "@stuDeleted": {
+    "description": "Toast after deleting one student (with Undo).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "রাকিব"
+      }
+    }
+  },
+  "stuDeleteUndone": "ফিরিয়ে আনা হয়েছে",
+  "@stuDeleteUndone": {
+    "description": "Toast after Undo of a delete."
+  },
+  "stuAddMany": "একসাথে অনেকজন যোগ করুন",
+  "@stuAddMany": {
+    "description": "Link in the Add student panel to the bulk add panel."
+  },
+  "stuRejoinBackTo": "কোথায় ফিরবে",
+  "@stuRejoinBackTo": {
+    "description": "Rejoin: heading of the batches / tuitions they left."
+  },
+  "stuRejoinFinished": "এই ব্যাচ শেষ হয়ে গেছে",
+  "@stuRejoinFinished": {
+    "description": "Rejoin: note under a finished batch (cannot be re-opened)."
+  },
+  "stuRejoinBatchGone": "মুছে ফেলা ব্যাচ",
+  "@stuRejoinBatchGone": {
+    "description": "Rejoin: a left batch that was deleted since."
+  },
+  "stuRejoinDifferent": "এর বদলে অন্য ব্যাচে ভর্তি করুন",
+  "@stuRejoinDifferent": {
+    "description": "Rejoin: switch to joining another batch."
+  },
+  "stuRejoinDifferentTitle": "কোথায় ভর্তি হবে",
+  "@stuRejoinDifferentTitle": {
+    "description": "Rejoin: heading of the different batch picker."
+  },
+  "stuRejoinSame": "আগের ব্যাচেই ফিরবে",
+  "@stuRejoinSame": {
+    "description": "Rejoin: switch back to the batches they left."
   }
 }

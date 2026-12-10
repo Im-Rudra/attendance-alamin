@@ -307,6 +307,8 @@ class _StudentsListPaneState extends ConsumerState<StudentsListPane> {
               padding: EdgeInsets.only(top: BhorSpace.s8, bottom: widget.bottomInset),
               child: StudentSelectionBar(
                 students: picked,
+                listedCount: listed.length,
+                onSelectAll: () => _selection.selectAll(<String>[for (final StudentRow r in listed) r.id]),
                 onClear: () => ref.read(stuSelectionProvider.notifier).clear(),
               ),
             ),

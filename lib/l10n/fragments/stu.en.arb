@@ -166,5 +166,21 @@
   "stuNoTuitionsYet": "No private tuitions yet",
   "stuNoBatchesYet": "No batches yet",
   "stuEnrollSearch": "Search by name",
-  "stuPickTuitionFirst": "Pick a tuition first"
+  "stuPickTuitionFirst": "Pick a tuition first",
+  "stuBulkDelete": "Delete",
+  "stuBulkSelectAll": "Select all ({count})",
+  "stuBulkDeleteTitle": "Delete {count} students?",
+  "stuBulkDeleteBody": "{students} students · {payments} payments · {attendance} attendance marks will be removed.",
+  "stuBulkDeletePaymentsWarn": "Careful: some of them have payments. Those payment records will be removed too.",
+  "stuBulkDeleteConfirm": "Delete {count}",
+  "stuBulkDeleted": "Deleted: {count}",
+  "stuDeleted": "{name} was deleted",
+  "stuDeleteUndone": "Brought back",
+  "stuAddMany": "Add many at once",
+  "stuRejoinBackTo": "Back to",
+  "stuRejoinFinished": "This batch is finished",
+  "stuRejoinBatchGone": "Deleted batch",
+  "stuRejoinDifferent": "Join a different batch instead",
+  "stuRejoinDifferentTitle": "Join instead",
+  "stuRejoinSame": "Back to the same batch"
 }

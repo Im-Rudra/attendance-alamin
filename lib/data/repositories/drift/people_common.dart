@@ -102,21 +102,24 @@ int compareByRollThenName(Student a, Student b) {
 /// [args]) with the stamping rule of plan 2.6 applied per row:
 /// `deleted_at = now`, `updated_at = max(now, updated_at + 1)`,
 /// `rev = rev + 1`, `device_id`. Returns the number of rows tombstoned.
+/// [now] pins the `deleted_at` stamp (one delete that spans several tables
+/// stamps them all alike, so `restore` can find exactly those rows).
 Future<int> tombstoneWhere(
   AppDatabase db,
   SyncStamper stamper,
   TableInfo<Table, dynamic> table,
   String where,
-  List<Variable> args,
-) {
-  final now = stamper.nowMs();
+  List<Variable> args, {
+  int? now,
+}) {
+  final int stamp = now ?? stamper.nowMs();
   return db.customUpdate(
     'UPDATE ${table.actualTableName} SET deleted_at = ?, '
     'updated_at = MAX(?, updated_at + 1), rev = rev + 1, device_id = ? '
     'WHERE deleted_at IS NULL AND ($where)',
     variables: [
-      Variable.withInt(now),
-      Variable.withInt(now),
+      Variable.withInt(stamp),
+      Variable.withInt(stamp),
       Variable.withString(stamper.deviceId),
       ...args,
     ],
@@ -127,8 +130,37 @@ Future<int> tombstoneWhere(
 
 /// Tombstones one row by id (no-op when it is missing or already deleted).
 Future<int> tombstoneId(AppDatabase db, SyncStamper stamper,
-        TableInfo<Table, dynamic> table, String id) =>
-    tombstoneWhere(db, stamper, table, 'id = ?', [Variable.withString(id)]);
+        TableInfo<Table, dynamic> table, String id, {int? now}) =>
+    tombstoneWhere(db, stamper, table, 'id = ?', [Variable.withString(id)],
+        now: now);
+
+/// Undoes [tombstoneWhere]: the rows of [table] matching [where] whose
+/// `deleted_at` equals [deletedAt] become live again, stamped like any update
+/// (`updated_at = max(now, updated_at + 1)`, `rev = rev + 1`, `device_id`).
+/// Returns the number of rows restored.
+Future<int> untombstoneWhere(
+  AppDatabase db,
+  SyncStamper stamper,
+  TableInfo<Table, dynamic> table,
+  String where,
+  List<Variable> args, {
+  required int deletedAt,
+}) {
+  final int now = stamper.nowMs();
+  return db.customUpdate(
+    'UPDATE ${table.actualTableName} SET deleted_at = NULL, '
+    'updated_at = MAX(?, updated_at + 1), rev = rev + 1, device_id = ? '
+    'WHERE deleted_at = ? AND ($where)',
+    variables: [
+      Variable.withInt(now),
+      Variable.withString(stamper.deviceId),
+      Variable.withInt(deletedAt),
+      ...args,
+    ],
+    updates: {table},
+    updateKind: UpdateKind.update,
+  );
+}
 
 /// Live enrollment row or [NotFoundException].
 Future<EnrollmentRow> requireEnrollment(AppDatabase db, String id) async {
